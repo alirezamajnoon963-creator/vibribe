@@ -2,9 +2,21 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import {
-  getChannel, getChannelPosts, createChannelPost, deleteChannelPost,
-  likeChannelPost, getPostComments, addPostComment, toggleSubscribe,
-  toggleSocial, updateChannel, deleteChannel
+  getChannel,
+  getChannelPosts,
+  createChannelPost,
+  deleteChannelPost,
+  likeChannelPost,
+  getPostComments,
+  addPostComment,
+  toggleSubscribe,
+  toggleSocial,
+  updateChannel,
+  deleteChannel,
+  uploadVideoBase64,
+  getChannelSubscribers,
+  addChannelAdmin,
+  removeChannelAdmin
 } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
@@ -165,13 +177,16 @@ export function ChannelDetail() {
   }
 
 
-  async function handleUploadVideo(e: React.FormEvent) {
+        async function handleUploadVideo(e: React.FormEvent) {
     e.preventDefault();
-    if (!videoFile) return toast.error('Please select a video');
+    if (!videoFile) {
+      toast.error('Please select a video first');
+      return;
+    }
     setUploading(true);
     setUploadProgress(0);
     
-    const res = await uploadChannelVideo(
+    const res = await uploadVideoBase64(
       channelId,
       videoFile,
       postForm.title || 'Untitled Video',
@@ -183,7 +198,6 @@ export function ChannelDetail() {
       toast.success('Video uploaded! 🎬');
       setShowUploadVideo(false);
       setVideoFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
       setPostForm({ title: '', content: '', mediaUrl: '' });
       load();
     } else {
@@ -305,9 +319,20 @@ export function ChannelDetail() {
                     className="flex-1 py-3 rounded-lg bg-brand-500 text-black font-bold text-sm">
                     + New Post
                   </button>
-                  <button onClick={() => alert('Video upload is coming soon! 🎬')}
-                    className="flex-1 py-3 rounded-lg bg-purple-500/50 text-white/50 font-bold text-sm cursor-not-allowed">
-                    🎬 New Video (Soon)
+                  <button onClick={() => setShowUploadVideo(true)}
+                    className="flex-1 py-3 rounded-lg bg-purple-500 text-white font-bold text-sm">
+                    🎬 New Video
+                  </button>
+                  
+                  <button onClick={() => {
+                    const auth = localStorage.getItem('vb_auth');
+                    if (!auth) { alert('NO AUTH AT ALL'); return; }
+                    try {
+                      const parsed = JSON.parse(auth);
+                      alert('User: ' + parsed.user?.username + ' | Token start: ' + (parsed.token ? parsed.token.substring(0, 20) + '...' : 'NO TOKEN'));
+                    } catch (e: any) { alert('PARSE ERROR: ' + e.message); }
+                  }} className="flex-1 py-3 rounded-lg bg-red-500 text-white font-bold text-sm">
+                    🔍 Test Auth
                   </button>
                 </div>
                 )}
@@ -410,45 +435,44 @@ export function ChannelDetail() {
 
       {/* Upload Video Modal */}
       {showUploadVideo && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="card w-full max-w-sm p-6 space-y-4 mb-24 mt-10">
-            <h3 className="font-bold text-lg">Upload Video</h3>
-            <form onSubmit={handleUploadVideo} className="space-y-3">
-              <input type="text" placeholder="Video Title (optional)" className="input-base"
+        <div className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4">
+          <div className="bg-surface-card border border-white/10 w-full max-w-sm rounded-2xl p-6">
+            <h3 className="font-bold text-lg text-white mb-4">Upload Video</h3>
+            <form onSubmit={handleUploadVideo} className="space-y-4">
+              <input type="text" placeholder="Video Title" className="input-base w-full"
                 value={postForm.title} onChange={e => setPostForm({ ...postForm, title: e.target.value })} />
-              <textarea placeholder="Description (optional)" className="input-base min-h-[60px]"
+              <textarea placeholder="Description" className="input-base w-full min-h-[60px]"
                 value={postForm.content} onChange={e => setPostForm({ ...postForm, content: e.target.value })} />
-              
-              <div 
-                onClick={() => fileInputRef.current?.click()} 
-                className="border-2 border-dashed border-white/20 rounded-lg p-4 text-center cursor-pointer hover:bg-white/5 transition"
-              >
+
+              <div className="bg-black/50 p-4 rounded-xl border border-white/10 text-center">
                 <input 
                   type="file" 
-                  accept="video/*" 
-                  ref={fileInputRef} 
-                  className="hidden"
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (file) setVideoFile(file);
+                  accept="video/*"
+                  className="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-brand-500 file:text-black hover:file:bg-brand-400 cursor-pointer"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setVideoFile(f);
+                      
+                    }
                   }} 
                 />
-                {videoFile ? (
-                  <span className="text-sm text-brand-400 font-bold">✓ {videoFile.name}</span>
-                ) : (
-                  <span className="text-sm text-ink-tertiary">📁 Tap to select video</span>
+                {videoFile && (
+                  <p className="text-brand-400 text-xs mt-2 font-bold">Selected: {videoFile.name}</p>
                 )}
               </div>
 
               {uploading && (
-                <div className="w-full bg-surface-raised rounded-full h-2">
+                <div className="w-full bg-black rounded-full h-2">
                   <div className="bg-brand-500 h-2 rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
                 </div>
               )}
 
-              <div className="flex gap-2 pt-4">
-                <button type="button" onClick={() => setShowUploadVideo(false)} disabled={uploading} className="btn-ghost py-2 flex-1">Cancel</button>
-                <Button type="button" onClick={handleUploadVideo} loading={uploading} className="py-2 flex-1 bg-brand-500 text-black font-bold">Upload</Button>
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setShowUploadVideo(false)} disabled={uploading} className="flex-1 py-3 rounded-xl bg-surface-raised text-white font-bold">Cancel</button>
+                <button type="submit" disabled={uploading} className="flex-1 py-3 rounded-xl bg-brand-500 text-black font-bold">
+                  {uploading ? `Uploading ${uploadProgress}%` : 'Upload'}
+                </button>
               </div>
             </form>
           </div>

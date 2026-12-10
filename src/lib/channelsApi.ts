@@ -197,34 +197,31 @@ export async function uploadChannelVideo(
   content: string,
   onProgress?: (percent: number) => void
 ): Promise<any> {
-  return new Promise((resolve) => {
+  try {
     const formData = new FormData();
     formData.append('video', file);
     formData.append('title', title);
     formData.append('content', content);
 
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_URL}/channels/${channelId}/posts/upload`);
-    
+    // شبیه‌سازی پیشرفت با fetch (چون fetch خودش onprogress نداره)
+    if (onProgress) onProgress(10);
+
     const headers = getAuthHeaders();
-    Object.keys(headers).forEach(k => {
-      if (k.toLowerCase() !== 'content-type') xhr.setRequestHeader(k, headers[k]);
+    delete (headers as any)['Content-Type'];
+
+    const res = await fetch(`${API_URL}/channels/${channelId}/posts/upload`, {
+      method: 'POST',
+      headers: headers,
+      body: formData,
     });
 
-    if (onProgress) {
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-      };
-    }
-
-    xhr.onload = () => {
-      alert('SERVER RESPONSE: ' + xhr.responseText);
-      try { resolve(JSON.parse(xhr.responseText)); }
-      catch { resolve({ success: false, message: 'Invalid response' }); }
-    };
-    xhr.onerror = () => { alert('NETWORK ERROR'); resolve({ success: false, message: 'Network error' }); };
-    xhr.send(formData);
-  });
+    if (onProgress) onProgress(100);
+    
+    const data = await res.json();
+    return data;
+  } catch (err: any) {
+    return { success: false, message: err.message || 'Network error' };
+  }
 }
 
 export async function getExploreVideos() {
@@ -273,3 +270,45 @@ export async function removeChannelAdmin(channelId: number, userId: number) {
     return await res.json();
   } catch { return { success: false }; }
 }
+
+// Upload video via Base64 (bypasses browser FormData issues)
+export async function uploadVideoBase64(
+  channelId: number,
+  file: File,
+  title: string,
+  content: string,
+  onProgress?: (percent: number) => void
+): Promise<any> {
+  try {
+    if (onProgress) onProgress(30); // reading file
+
+    // Convert file to base64
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    if (onProgress) onProgress(70); // uploading
+
+    const headers = getAuthHeaders();
+    const res = await fetch(`${API_URL}/channels/${channelId}/posts/upload-base64`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        base64,
+        title,
+        content,
+        filename: file.name
+      })
+    });
+
+    if (onProgress) onProgress(100);
+    return await res.json();
+  } catch (err: any) {
+    return { success: false, message: err.message || 'Upload failed' };
+  }
+}
+
+// Upload video via Base64 (bypasses browser FormData issues)
