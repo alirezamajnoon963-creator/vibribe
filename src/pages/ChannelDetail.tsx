@@ -187,7 +187,7 @@ export function ChannelDetail() {
               {isSubscribed ? 'Subscribed ✓' : 'Subscribe'}
             </button>
           )}
-          <button className="flex-1 py-2 rounded-lg bg-surface-raised text-white font-bold text-sm border border-white/10">
+          <button onClick={() => nav(`/channel/${channelId}/chat`)} className="flex-1 py-2 rounded-lg bg-surface-raised text-white font-bold text-sm border border-white/10">
             💬 Message
           </button>
           {isOwner && (

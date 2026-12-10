@@ -160,3 +160,12 @@
 .post-bg-bronze {
   background: rgba(0, 0, 0, 0.2);
 }
+
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+  animation: pop 0.25s ease-out;
+}

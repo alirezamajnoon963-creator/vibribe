@@ -157,3 +157,33 @@ export async function addPostComment(channelId: number, postId: number, content:
     return await res.json();
   } catch { return { success: false }; }
 }
+
+export async function getChannelMessages(channelId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/messages`);
+    const data = await res.json();
+    return data.success ? data.messages : [];
+  } catch { return []; }
+}
+
+export async function sendChannelMessage(channelId: number, content: string, mediaUrl?: string) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/messages`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content, mediaUrl })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function reactToChannelMessage(channelId: number, messageId: number, emoji: string) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/messages/${messageId}/react`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ emoji })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}

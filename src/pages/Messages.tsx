@@ -20,7 +20,7 @@ export function Messages() {
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [showDiscover, setShowDiscover] = useState(false);
   const [groupName, setGroupName] = useState('');
-  const [channelForm, setChannelForm] = useState({ name: '', desc: '' });
+  const [channelForm, setChannelForm] = useState({ name: '', desc: '', socialEnabled: true });
   const [loading, setLoading] = useState(false);
 
   async function loadData() {
@@ -45,8 +45,8 @@ export function Messages() {
     e.preventDefault();
     if (!user || !channelForm.name.trim()) return;
     setLoading(true);
-    const res = await createChannel({ name: channelForm.name, description: channelForm.desc, socialEnabled: true });
-    if (res.success) { toast.success('Channel created! 📢'); setShowCreateChannel(false); setChannelForm({ name: '', desc: '' }); loadData(); }
+    const res = await createChannel({ name: channelForm.name, description: channelForm.desc, socialEnabled: channelForm.socialEnabled });
+    if (res.success) { toast.success('Channel created! 📢'); setShowCreateChannel(false); setChannelForm({ name: '', desc: '', socialEnabled: true }); loadData(); }
     setLoading(false);
   }
 
@@ -176,6 +176,13 @@ export function Messages() {
             <form onSubmit={handleCreateChannel} className="space-y-4">
               <input type="text" placeholder="Channel Name" className="input-base" value={channelForm.name} onChange={e => setChannelForm({...channelForm, name: e.target.value})} required />
               <input type="text" placeholder="Description" className="input-base" value={channelForm.desc} onChange={e => setChannelForm({...channelForm, desc: e.target.value})} />
+              <label className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised border border-white/10 cursor-pointer">
+                <input type="checkbox" checked={channelForm.socialEnabled} onChange={e => setChannelForm({...channelForm, socialEnabled: e.target.checked})} className="w-5 h-5 rounded accent-brand-500" />
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-white">Enable Social Section</p>
+                  <p className="text-xs text-ink-tertiary">Allow posts, likes, and comments (like YouTube). If off, channel becomes chat-only.</p>
+                </div>
+              </label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowCreateChannel(false)} className="btn-ghost py-2 flex-1">Cancel</button>
                 <Button type="submit" loading={loading} className="py-2 flex-1">Create</Button>
