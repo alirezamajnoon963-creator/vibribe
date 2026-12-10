@@ -9,7 +9,7 @@ export function Layout() {
   if (!user) return <Outlet />;
 
   // چک میکنه که آیا توی صفحه چت هستیم یا نه
-  const isChatPage = location.pathname.startsWith('/chat/') || location.pathname.startsWith('/group/') || location.pathname.startsWith('/channel/');
+  const isChatPage = location.pathname.startsWith('/chat/') || location.pathname.startsWith('/group/') || location.pathname.endsWith('/chat');
 
   const isActive = (path: string) => location.pathname === path ? 'text-brand-400' : 'text-ink-secondary';
 

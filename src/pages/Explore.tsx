@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store/auth';
 import { getPosts, toggleLikePost, getComments, addComment, trackView, getStories, createStory } from '../lib/api';
+import { getExploreVideos } from '../lib/channelsApi';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
 
@@ -13,6 +14,7 @@ export function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [posts, setPosts] = useState<any[]>([]);
+  const [channelVideos, setChannelVideos] = useState<any[]>([]);
   const [stories, setStories] = useState<any[]>([]);
   const storyFileRef = useRef<HTMLInputElement>(null);
 
@@ -24,9 +26,10 @@ export function Explore() {
   async function loadData() {
     if (!user) return;
     try {
-      const [fetchedPosts, fetchedStories] = await Promise.all([getPosts(), getStories()]);
+      const [fetchedPosts, fetchedStories, fetchedChannelVideos] = await Promise.all([getPosts(), getStories(), getExploreVideos()]);
       setPosts(fetchedPosts || []);
       setStories(fetchedStories || []);
+      setChannelVideos(fetchedChannelVideos || []);
     } catch (e) { console.error(e); }
   }
 
@@ -80,7 +83,21 @@ export function Explore() {
   }
 
   const currentCategories = activeTab === 'long' ? LONG_CATEGORIES : SHORT_CATEGORIES;
-  const filteredLongPosts = posts.filter(p => p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i) && (selectedCategory === 'All' || (p.categories && p.categories.includes(selectedCategory))));
+  const mappedChannelVideos = channelVideos.map(v => ({
+      id: 'ch-' + v.id,
+      mediaUrl: `http://${window.location.hostname}:5000${v.media_url}`,
+      content: v.title || v.content,
+      displayName: v.channel_name,
+      avatarUrl: v.channel_avatar,
+      views: v.views || 0,
+      likes: [],
+      comments_count: 0,
+      categories: ['All'],
+      isChannelVideo: true,
+      channelId: v.channel_id
+    }));
+    
+    const filteredLongPosts = [...posts, ...mappedChannelVideos].filter(p => p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i) && (selectedCategory === 'All' || (p.categories && p.categories.includes(selectedCategory))));
   
   const shortPosts = posts.filter(p => p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i) && p.categories && (p.categories.includes('Highlights') || p.categories.includes('Tutorials') || p.categories.includes('Funny Moment')));
   const allShorts = [...shortPosts, ...stories];
@@ -124,18 +141,18 @@ export function Explore() {
       </div>
 
       {activeTab === 'long' && (
-        <div className="p-4 space-y-6">
+        <div className="p-4 flex flex-col gap-4">
           {filteredLongPosts.length === 0 ? (
             <div className="flex flex-col items-center justify-center mt-20 text-ink-tertiary">
               <span className="text-4xl mb-2">🎬</span><p>No long videos found.</p>
             </div>
           ) : (
             filteredLongPosts.map(post => (
-              <div key={post.id} className="flex flex-col gap-2" onMouseEnter={() => trackView(post.id)}>
-                <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-lg border border-white/5">
+              <div key={post.id} className="flex flex-col gap-2 bg-surface-card border border-white/5 rounded-xl p-2" onMouseEnter={() => trackView(post.id)}>
+                <div className="w-full aspect-video bg-black rounded-lg overflow-hidden shadow-sm border border-white/10">
                   <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
                 </div>
-                <div className="flex gap-3 mt-1">
+                <div className="flex gap-2 mt-1">
                   <div className={post.tier === 'gold' ? 'p-[2px] rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600' : ''}>
                     <Avatar src={post.avatarUrl} name={post.displayName} size="md" />
                   </div>
@@ -146,8 +163,19 @@ export function Explore() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4 text-ink-secondary mt-2 ml-14">
-                  <button onClick={() => handleLike(post.id)} className="flex items-center gap-1 hover:text-red-500 transition text-sm">{post.likes?.includes(user.id) ? '❤️' : '🤍'} {post.likes?.length || 0}</button>
-                  <button onClick={() => openComments(post)} className="flex items-center gap-1 hover:text-blue-400 transition text-sm">💬 {post.comments_count || 0}</button>
+                  {post.isChannelVideo ? (
+                    <>
+                      <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">❤️ {post.likes?.length || 0}</button>
+                      <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">💬 {post.comments_count || 0}</button>
+                      <button onClick={() => window.location.href = `#/channel/${post.channelId}`} className="flex items-center gap-1 hover:text-brand-400 transition text-sm">📢 Channel</button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => handleLike(post.id)} className="flex items-center gap-1 hover:text-red-500 transition text-sm">{post.likes?.includes(user.id) ? '❤️' : '🤍'} {post.likes?.length || 0}</button>
+                      <button onClick={() => openComments(post)} className="flex items-center gap-1 hover:text-blue-400 transition text-sm">💬 {post.comments_count || 0}</button>
+                      <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Link copied! 🔗'); }} className="flex items-center gap-1 hover:text-green-400 transition text-sm">📤 Share</button>
+                    </>
+                  )}
                   <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Link copied! 🔗'); }} className="flex items-center gap-1 hover:text-green-400 transition text-sm">📤 Share</button>
                 </div>
               </div>

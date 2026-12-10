@@ -187,3 +187,50 @@ export async function reactToChannelMessage(channelId: number, messageId: number
     return await res.json();
   } catch { return { success: false }; }
 }
+
+// ============ VIDEO ============
+
+export async function uploadChannelVideo(
+  channelId: number,
+  file: File,
+  title: string,
+  content: string,
+  onProgress?: (percent: number) => void
+): Promise<any> {
+  return new Promise((resolve) => {
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('title', title);
+    formData.append('content', content);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/channels/${channelId}/posts/upload`);
+    
+    const headers = getAuthHeaders();
+    Object.keys(headers).forEach(k => {
+      if (k.toLowerCase() !== 'content-type') xhr.setRequestHeader(k, headers[k]);
+    });
+
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+    }
+
+    xhr.onload = () => {
+      alert('SERVER RESPONSE: ' + xhr.responseText);
+      try { resolve(JSON.parse(xhr.responseText)); }
+      catch { resolve({ success: false, message: 'Invalid response' }); }
+    };
+    xhr.onerror = () => { alert('NETWORK ERROR'); resolve({ success: false, message: 'Network error' }); };
+    xhr.send(formData);
+  });
+}
+
+export async function getExploreVideos() {
+  try {
+    const res = await fetch(`${API_URL}/channels/explore/videos`);
+    const data = await res.json();
+    return data.success ? data.videos : [];
+  } catch { return []; }
+}

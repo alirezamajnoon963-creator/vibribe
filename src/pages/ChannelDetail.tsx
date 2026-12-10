@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import {
@@ -28,6 +28,19 @@ export function ChannelDetail() {
   const [commentText, setCommentText] = useState('');
 
   const [postForm, setPostForm] = useState({ title: '', content: '', mediaUrl: '' });
+  const [showUploadVideo, setShowUploadVideo] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (showUploadVideo && fileInputRef.current) {
+      fileInputRef.current.value = '';
+      setVideoFile(null);
+      setUploadProgress(0);
+    }
+  }, [showUploadVideo]);
   const [settingsForm, setSettingsForm] = useState({ name: '', description: '', avatarUrl: '', bannerUrl: '' });
 
   async function load() {
@@ -148,6 +161,34 @@ export function ChannelDetail() {
     }
   }
 
+
+  async function handleUploadVideo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!videoFile) return toast.error('Please select a video');
+    setUploading(true);
+    setUploadProgress(0);
+    
+    const res = await uploadChannelVideo(
+      channelId,
+      videoFile,
+      postForm.title || 'Untitled Video',
+      postForm.content,
+      (percent) => setUploadProgress(percent)
+    );
+    
+    if (res.success) {
+      toast.success('Video uploaded! 🎬');
+      setShowUploadVideo(false);
+      setVideoFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setPostForm({ title: '', content: '', mediaUrl: '' });
+      load();
+    } else {
+      toast.error(res.message || 'Upload failed');
+    }
+    setUploading(false);
+  }
+
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
   if (!channel) return <div className="p-8 text-center text-ink-tertiary">Channel not found</div>;
 
@@ -157,7 +198,7 @@ export function ChannelDetail() {
   const isSubscribed = role !== null && role !== 'owner';
 
   return (
-    <div className="pb-20">
+    <div className="pb-28">
       {/* Banner */}
       <div className="h-32 bg-gradient-to-br from-purple-600 to-pink-500 relative"
            style={channel.banner_url ? { backgroundImage: `url(${channel.banner_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}>
@@ -226,10 +267,16 @@ export function ChannelDetail() {
             ) : (
               <>
                 {canPost && (
+                  <div className="flex gap-2">
                   <button onClick={() => setShowCreatePost(true)}
-                    className="w-full py-3 rounded-lg bg-brand-500 text-black font-bold text-sm">
+                    className="flex-1 py-3 rounded-lg bg-brand-500 text-black font-bold text-sm">
                     + New Post
                   </button>
+                  <button onClick={() => alert('Video upload is coming soon! 🎬')}
+                    className="flex-1 py-3 rounded-lg bg-purple-500/50 text-white/50 font-bold text-sm cursor-not-allowed">
+                    🎬 New Video (Soon)
+                  </button>
+                </div>
                 )}
                 {posts.length === 0 ? (
                   <p className="text-center text-ink-tertiary mt-10">No posts yet.</p>
@@ -238,7 +285,11 @@ export function ChannelDetail() {
                     <div key={p.id} className="card p-4 space-y-2">
                       {p.title && <h3 className="font-bold text-sm">{p.title}</h3>}
                       {p.content && <p className="text-sm whitespace-pre-wrap">{p.content}</p>}
-                      {p.media_url && <img src={p.media_url} alt="post" className="rounded-lg max-h-64 object-cover" />}
+                      {p.media_url && p.media_type === 'video' ? (
+                        <video src={`http://${window.location.hostname}:5000${p.media_url}`} controls className="rounded-lg max-h-64 w-full" />
+                      ) : p.media_url ? (
+                        <img src={p.media_url} alt="post" className="rounded-lg max-h-64 object-cover" />
+                      ) : null}
                       <div className="flex items-center gap-4 text-xs text-ink-tertiary pt-2 border-t border-white/5">
                         <button onClick={() => handleLike(p.id)} className="hover:text-brand-400">
                           ❤️ {p.likes_count || 0}
@@ -317,6 +368,54 @@ export function ChannelDetail() {
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowCreatePost(false)} className="btn-ghost py-2 flex-1">Cancel</button>
                 <Button type="submit" className="py-2 flex-1">Post</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+
+      {/* Upload Video Modal */}
+      {showUploadVideo && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="card w-full max-w-sm p-6 space-y-4 mb-24 mt-10">
+            <h3 className="font-bold text-lg">Upload Video</h3>
+            <form onSubmit={handleUploadVideo} className="space-y-3">
+              <input type="text" placeholder="Video Title (optional)" className="input-base"
+                value={postForm.title} onChange={e => setPostForm({ ...postForm, title: e.target.value })} />
+              <textarea placeholder="Description (optional)" className="input-base min-h-[60px]"
+                value={postForm.content} onChange={e => setPostForm({ ...postForm, content: e.target.value })} />
+              
+              <div 
+                onClick={() => fileInputRef.current?.click()} 
+                className="border-2 border-dashed border-white/20 rounded-lg p-4 text-center cursor-pointer hover:bg-white/5 transition"
+              >
+                <input 
+                  type="file" 
+                  accept="video/*" 
+                  ref={fileInputRef} 
+                  className="hidden"
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (file) setVideoFile(file);
+                  }} 
+                />
+                {videoFile ? (
+                  <span className="text-sm text-brand-400 font-bold">✓ {videoFile.name}</span>
+                ) : (
+                  <span className="text-sm text-ink-tertiary">📁 Tap to select video</span>
+                )}
+              </div>
+
+              {uploading && (
+                <div className="w-full bg-surface-raised rounded-full h-2">
+                  <div className="bg-brand-500 h-2 rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-4">
+                <button type="button" onClick={() => setShowUploadVideo(false)} disabled={uploading} className="btn-ghost py-2 flex-1">Cancel</button>
+                <Button type="button" onClick={handleUploadVideo} loading={uploading} className="py-2 flex-1 bg-brand-500 text-black font-bold">Upload</Button>
               </div>
             </form>
           </div>
