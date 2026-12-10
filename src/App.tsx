@@ -13,6 +13,7 @@ import { Explore } from './pages/Explore';
 import { Rewards } from './pages/Rewards';
 import { Store } from './pages/Store';
 import { Messages } from './pages/Messages';
+import { ChannelDetail } from './pages/ChannelDetail';
 import { ChatRoom } from './pages/ChatRoom';
 import { GroupChatRoom } from './pages/GroupChatRoom';
 import { Settings } from './pages/Settings';
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="/" element={<P name="Home"><Home /></P>} />
           <Route path="/explore" element={<P name="Explore"><Explore /></P>} />
           <Route path="/messages" element={<P name="Messages"><Messages /></P>} />
+          <Route path="/channel/:id" element={<P name="ChannelDetail"><ChannelDetail /></P>} />
           <Route path="/chat/:username" element={<P name="ChatRoom"><ChatRoom /></P>} />
           <Route path="/group/:groupId" element={<P name="GroupChatRoom"><GroupChatRoom /></P>} />
           <Route path="/rewards" element={<P name="Rewards"><Rewards /></P>} />

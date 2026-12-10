@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getChats, getUserGroups, createGroup, getUserChannels, createChannel, discoverChannels, toggleSubscribe } from '../lib/api';
+import { getChats, getUserGroups, createGroup } from '../lib/api';
+import { getUserChannels, createChannel, discoverChannels, toggleSubscribe } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
 import { Button } from '../components/Button';
@@ -44,7 +45,7 @@ export function Messages() {
     e.preventDefault();
     if (!user || !channelForm.name.trim()) return;
     setLoading(true);
-    const res = await createChannel(channelForm.name, channelForm.desc, user.id);
+    const res = await createChannel({ name: channelForm.name, description: channelForm.desc, socialEnabled: true });
     if (res.success) { toast.success('Channel created! 📢'); setShowCreateChannel(false); setChannelForm({ name: '', desc: '' }); loadData(); }
     setLoading(false);
   }
@@ -57,7 +58,7 @@ export function Messages() {
 
   async function handleSubscribe(channelId: number) {
     if (!user) return;
-    const res = await toggleSubscribe(channelId, user.id);
+    const res = await toggleSubscribe(channelId);
     if (res.success) {
       toast.success(res.subscribed ? 'Subscribed! 🔔' : 'Unsubscribed');
       const d = await discoverChannels();

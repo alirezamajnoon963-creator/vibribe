@@ -2,14 +2,14 @@ const API_URL = `http://${window.location.hostname}:5000/api`;
 function getAuthHeaders() {
   try {
     const raw = localStorage.getItem('vb_auth');
-    if (!raw) return getAuthHeaders();
+    if (!raw) return { 'Content-Type': 'application/json' };
     const { token } = JSON.parse(raw);
     return {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token || ''}`
     };
   } catch {
-    return getAuthHeaders();
+    return { 'Content-Type': 'application/json' };
   }
 }
 const store = { get(key: string) { return JSON.parse(localStorage.getItem(`vb_${key}`) || 'null'); }, set(key: string, val: any) { localStorage.setItem(`vb_${key}`, JSON.stringify(val)); } };
@@ -64,7 +64,7 @@ export async function login(input: any): Promise<any> {
 }
 export async function updateProfile(userId: number, patch: any): Promise<any> {
   try {
-    const res = await fetch(`\( {API_URL}/users/ \){userId}/profile`, {
+    const res = await fetch(`${API_URL}/users/${userId}/profile`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(patch)
@@ -100,7 +100,7 @@ export async function createPost(input: any): Promise<any> {
 export async function deletePost(postId: number): Promise<any> { try { const res = await fetch(`${API_URL}/posts/${postId}`, { method: 'DELETE' }); const data = await res.json(); return { success: data.success }; } catch { return { success: false }; } }
 export async function toggleLike(postId: number, userId: number): Promise<any> {
   try {
-    const res = await fetch(`\( {API_URL}/posts/ \){postId}/like`, {
+    const res = await fetch(`${API_URL}/posts/${postId}/like`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ userId })
