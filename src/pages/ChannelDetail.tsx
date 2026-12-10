@@ -32,6 +32,9 @@ export function ChannelDetail() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [showAdmins, setShowAdmins] = useState(false);
+  const [subscribers, setSubscribers] = useState<any[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -187,6 +190,36 @@ export function ChannelDetail() {
       toast.error(res.message || 'Upload failed');
     }
     setUploading(false);
+  }
+
+  async function handleOpenAdmins() {
+    setShowAdmins(true);
+    setAdminLoading(true);
+    const subs = await getChannelSubscribers(channelId);
+    setSubscribers(subs);
+    setAdminLoading(false);
+  }
+
+  async function handleMakeAdmin(userId: number) {
+    const res = await addChannelAdmin(channelId, userId);
+    if (res.success) {
+      toast.success('Admin added! 👑');
+      const subs = await getChannelSubscribers(channelId);
+      setSubscribers(subs);
+    } else {
+      toast.error(res.message || 'Failed');
+    }
+  }
+
+  async function handleRemoveAdmin(userId: number) {
+    const res = await removeChannelAdmin(channelId, userId);
+    if (res.success) {
+      toast.success('Admin removed');
+      const subs = await getChannelSubscribers(channelId);
+      setSubscribers(subs);
+    } else {
+      toast.error(res.message || 'Failed');
+    }
   }
 
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
@@ -447,6 +480,10 @@ export function ChannelDetail() {
                 className="w-full py-2 rounded-lg bg-surface-raised text-white text-sm border border-white/10">
                 {channel.social_enabled ? '🔒 Disable Social Section' : '🔓 Enable Social Section'}
               </button>
+              <button onClick={handleOpenAdmins}
+                className="w-full py-2 rounded-lg bg-yellow-500/20 text-yellow-400 text-sm border border-yellow-500/30">
+                👑 Manage Admins
+              </button>
               <button onClick={handleDeleteChannel}
                 className="w-full py-2 rounded-lg bg-red-500/20 text-red-400 text-sm border border-red-500/30">
                 🗑 Delete Channel
@@ -455,6 +492,49 @@ export function ChannelDetail() {
           </div>
         </div>
       )}
+
+      {/* Admins Modal */}
+      {showAdmins && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="card w-full max-w-sm p-6 space-y-4 mb-20">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-lg">Manage Admins</h3>
+              <button onClick={() => setShowAdmins(false)} className="text-ink-tertiary">✕</button>
+            </div>
+            
+            {adminLoading ? (
+              <p className="text-center text-ink-tertiary">Loading...</p>
+            ) : (
+              <div className="max-h-80 overflow-y-auto space-y-2">
+                {subscribers.map(sub => (
+                  <div key={sub.id} className="flex items-center gap-3 p-2 rounded-lg bg-surface-raised">
+                    <Avatar src={sub.avatar_url} name={sub.display_name || sub.username} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold truncate">{sub.display_name || sub.username}</p>
+                      <p className="text-[10px] text-ink-tertiary">@{sub.username}</p>
+                    </div>
+                    {sub.role === 'owner' ? (
+                      <span className="text-xs text-yellow-400 font-bold">Owner</span>
+                    ) : sub.role === 'admin' ? (
+                      <button onClick={() => handleRemoveAdmin(sub.id)} className="text-xs px-2 py-1 rounded bg-red-500/20 text-red-400">
+                        Remove
+                      </button>
+                    ) : (
+                      <button onClick={() => handleMakeAdmin(sub.id)} className="text-xs px-2 py-1 rounded bg-brand-500 text-black font-bold">
+                        Make Admin
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {subscribers.length === 0 && (
+                  <p className="text-center text-ink-tertiary text-sm">No subscribers yet.</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

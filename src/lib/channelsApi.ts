@@ -234,3 +234,42 @@ export async function getExploreVideos() {
     return data.success ? data.videos : [];
   } catch { return []; }
 }
+
+// ============ ADMIN MANAGEMENT ============
+
+export async function getChannelAdmins(channelId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/admins`);
+    const data = await res.json();
+    return data.success ? data.admins : [];
+  } catch { return []; }
+}
+
+export async function getChannelSubscribers(channelId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/subscribers`);
+    const data = await res.json();
+    return data.success ? data.subscribers : [];
+  } catch { return []; }
+}
+
+export async function addChannelAdmin(channelId: number, userId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/admins`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ userId })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function removeChannelAdmin(channelId: number, userId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/admins/${userId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
