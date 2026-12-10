@@ -1,0 +1,14 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+import { useAuth } from './store/auth';
+
+// hydrate قبل از رندر اجرا می‌شه تا user از localStorage خونده بشه
+useAuth.getState().hydrate();
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

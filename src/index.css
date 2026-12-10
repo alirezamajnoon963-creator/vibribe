@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #F5FAF8;
+  --bg-card: #FFFFFF;
+  --bg-raised: #EEF6F3;
+  --text-primary: #0A0E0D;
+  --text-secondary: #3D5852;
+  --text-tertiary: #6B8880;
+}
+
+[data-theme="dark"] {
+  --bg-base: #0A0E0D;
+  --bg-card: #131918;
+  --bg-raised: #1A2320;
+  --text-primary: #F0FAF7;
+  --text-secondary: #9CB5AE;
+  --text-tertiary: #5C7A72;
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  body {
+    background-image: radial-gradient(circle at 50% 0%, rgba(0,206,209,0.08) 0%, transparent 60%);
+    background-attachment: fixed;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: rgba(0,206,209,0.3); }
+}
+
+@layer components {
+  .input-base {
+    @apply w-full rounded-xl bg-surface-raised border border-black/5 dark:border-white/5 px-4 py-3.5
+           text-ink-primary placeholder:text-ink-tertiary outline-none transition
+           focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+  }
+  .btn-primary {
+    @apply w-full rounded-xl bg-gradient-to-l from-brand-500 to-emerald-500
+           text-[#001A1B] font-bold py-3.5 transition-all duration-200
+           hover:brightness-110 active:scale-[0.98]
+           disabled:opacity-50 disabled:cursor-not-allowed
+           shadow-lg shadow-brand-500/20;
+  }
+  .btn-ghost {
+    @apply w-full rounded-xl bg-black/5 dark:bg-white/5 text-ink-primary font-semibold py-3.5
+           transition hover:bg-black/10 dark:hover:bg-white/10 active:scale-[0.98];
+  }
+  .card {
+    @apply bg-surface-card rounded-xl2 border border-black/5 dark:border-white/5 shadow-sm dark:shadow-lg;
+  }
+  .glow-text {
+    background: linear-gradient(135deg, #00CED1, #00B25F);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+::-webkit-scrollbar { width: 0; height: 0; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+/* کادر پایه برای تب‌ها */
+.tab-box {
+  position: relative;
+  height: 48px;
+  border-radius: 12px;
+  background-color: #18181b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex: 1;
+}
+.tab-box span {
+  position: relative;
+  z-index: 10;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* افکت نارنجی/قرمز چرخشی */
+.tab-box.active-effect::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg, transparent 0%, #f97316 25%, #dc2626 50%, transparent 75%);
+  animation: spin-wave 3s linear infinite;
+  z-index: 0;
+}
+.tab-box.active-effect::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: #18181b;
+  border-radius: 10px;
+  z-index: 1;
+}
+.tab-box.active-effect span { color: #fff; text-shadow: 0 0 8px #f97316; }
+
+@keyframes spin-wave { 100% { transform: rotate(360deg); } }
+
+/* فونت کلش رویال */
+.font-clash {
+  font-family: 'Lilita One', sans-serif;
+}
+
+/* کادر طلایی PRO در پروفایل */
+.pro-card {
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.4), inset 0 0 10px rgba(251, 191, 36, 0.2);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), transparent);
+}
+
+/* کادر آبی سلطنتی برای EXPLORE */
+.explore-royal {
+  background: linear-gradient(135deg, #1e3a8a, #0f172a);
+  border: 1px solid #3b82f6;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+}
+
+/* افکت‌های پس‌زمینه پست‌ها */
+.post-bg-gold {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, transparent 60%);
+  position: relative;
+  overflow: hidden;
+}
+.post-bg-gold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(251, 191, 36, 0.4) 1px, transparent 1px);
+  background-size: 30px 30px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.post-bg-silver {
+  background: linear-gradient(135deg, rgba(209, 213, 219, 0.15) 0%, transparent 60%);
+}
+
+.post-bg-bronze {
+  background: rgba(0, 0, 0, 0.2);
+}
