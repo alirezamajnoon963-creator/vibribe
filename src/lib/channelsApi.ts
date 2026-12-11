@@ -34,9 +34,10 @@ export async function listChannels() {
   } catch { return []; }
 }
 
-export async function discoverChannels() {
+export async function discoverChannels(query?: string) {
   try {
-    const res = await fetch(`${API_URL}/channels/discover`);
+    const url = query ? `${API_URL}/channels/discover?q=${encodeURIComponent(query)}` : `${API_URL}/channels/discover`;
+    const res = await fetch(url);
     const data = await res.json();
     return data.success ? data.channels : [];
   } catch { return []; }

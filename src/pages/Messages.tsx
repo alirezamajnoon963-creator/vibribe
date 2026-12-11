@@ -50,10 +50,8 @@ export function Messages() {
     setLoading(false);
   }
 
-  async function handleDiscover() {
-    const d = await discoverChannels();
-    setDiscover(d);
-    setShowDiscover(true);
+  function handleDiscover() {
+    nav('/channels/discover');
   }
 
   async function handleSubscribe(channelId: number) {
