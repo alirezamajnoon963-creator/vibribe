@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getChats, getUserGroups, createGroup } from '../lib/api';
-import { getUserChannels, createChannel, discoverChannels, toggleSubscribe } from '../lib/channelsApi';
+import { getUserChannels, createChannel, discoverChannels, toggleSubscribe, pinChannel, muteChannel } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
+import { isUserOnline } from '../lib/timeUtils';
 import { toast } from '../components/Toast';
 import { Button } from '../components/Button';
 
@@ -65,6 +66,19 @@ export function Messages() {
     }
   }
 
+
+  async function handlePinChannel(e: React.MouseEvent, id: number, current: boolean) {
+    e.preventDefault();
+    const res = await pinChannel(id, !current);
+    if (res.success) loadData();
+  }
+
+  async function handleMuteChannel(e: React.MouseEvent, id: number, current: boolean) {
+    e.preventDefault();
+    const res = await muteChannel(id, !current);
+    if (res.success) loadData();
+  }
+
   if (!user) return null;
 
   return (
@@ -97,7 +111,7 @@ export function Messages() {
           ) : (
             chats.map((chat) => (
               <Link key={chat.partner.id} to={`/chat/${chat.partner.username}`} className="card p-4 flex items-center gap-4 hover:bg-surface-raised transition">
-                <Avatar src={chat.partner.avatarUrl} name={chat.partner.displayName} size="md" />
+                <Avatar src={chat.partner.avatarUrl} name={chat.partner.displayName} size="md" tier={chat.partner.tier} isOnline={isUserOnline(chat.partner.lastSeen)} />
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-sm truncate">{chat.partner.displayName}</h3>
                   <p className="text-xs text-ink-tertiary truncate">{chat.lastMessage}</p>
@@ -137,12 +151,27 @@ export function Messages() {
           ) : (
             channels.map((ch) => (
               <Link key={ch.id} to={`/channel/${ch.id}`} className="card p-4 flex items-center gap-4 hover:bg-surface-raised transition">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-lg font-bold text-white shadow-lg">
-                  {ch.name.charAt(0).toUpperCase()}
+                <div className="relative w-12 h-12 shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-lg font-bold text-white shadow-lg overflow-hidden">
+                    {ch.avatar_url ? (
+                      <img src={ch.avatar_url.startsWith('http') ? ch.avatar_url : `http://${window.location.hostname}:5000${ch.avatar_url}`} className="w-full h-full object-cover" />
+                    ) : ch.name.charAt(0).toUpperCase()}
+                  </div>
+                  {ch.is_pinned && (
+                    <span className="absolute -top-1 -right-1 text-xs">📌</span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-sm truncate">{ch.name}</h3>
                   <p className="text-xs text-ink-tertiary">{ch.subscriber_count} subscribers</p>
+                </div>
+                <div className="flex items-center gap-0">
+                  <button onClick={(e) => handlePinChannel(e, ch.id, ch.is_pinned)} className="p-1 text-sm hover:scale-110 transition" title="Pin">
+                    {ch.is_pinned ? '📍' : '📌'}
+                  </button>
+                  <button onClick={(e) => handleMuteChannel(e, ch.id, ch.is_muted)} className="p-1 text-sm hover:scale-110 transition" title="Mute">
+                    {ch.is_muted ? '🔇' : '🔊'}
+                  </button>
                 </div>
               </Link>
             ))

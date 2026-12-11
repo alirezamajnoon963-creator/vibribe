@@ -3,6 +3,7 @@ import { useAuth } from '../store/auth';
 import { getComments, addComment } from '../lib/api';
 import { toast } from '../components/Toast';
 import { Avatar } from './Avatar';
+import { isUserOnline } from '../lib/timeUtils';
 
 export function CommentsModal({ post, onClose, onRefresh }: { post: any, onClose: () => void, onRefresh: () => void }) {
   const { user } = useAuth();
@@ -38,7 +39,7 @@ export function CommentsModal({ post, onClose, onRefresh }: { post: any, onClose
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {comments.length === 0 ? <p className="text-center text-ink-tertiary mt-4">No comments yet.</p> : comments.map(c => (
               <div key={c.id} className="flex gap-3">
-                <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
+                <Avatar src={c.avatar_url} name={c.display_name} size="sm" tier={c.tier} isOnline={isUserOnline(c.last_seen)} />
                 <div className="bg-surface-raised rounded-xl p-3 flex-1">
                   <p className="font-bold text-xs text-white mb-1">{c.display_name}</p>
                   <p className="text-sm text-gray-200">{c.content}</p>

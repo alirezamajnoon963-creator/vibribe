@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getUserByUsername, getMessages, sendMessage } from '../lib/api';
 import { Avatar } from '../components/Avatar';
+import { isUserOnline } from '../lib/timeUtils';
 import { socket } from '../lib/socket';
 import { toast } from '../components/Toast';
 
@@ -135,7 +136,7 @@ export function ChatRoom() {
       <div className="flex items-center gap-3 p-4 border-b border-white/5 bg-surface-card/80 backdrop-blur-xl shrink-0 z-10">
         <button onClick={() => nav('/messages')} className="text-ink-secondary hover:text-white transition">←</button>
         <div className="relative">
-          <Avatar src={partner.avatarUrl} name={partner.displayName} size="md" />
+          <Avatar src={partner.avatarUrl} name={partner.displayName} size="md" tier={partner.tier} isOnline={isUserOnline(partner.lastSeen)} />
           {isOnline && (
             <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-surface-base rounded-full"></span>
           )}

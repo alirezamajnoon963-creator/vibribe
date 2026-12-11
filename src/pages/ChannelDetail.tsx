@@ -14,6 +14,7 @@ import {
   updateChannel,
   deleteChannel,
   uploadVideoBase64,
+  uploadChannelImage,
   getChannelSubscribers,
   addChannelAdmin,
   removeChannelAdmin
@@ -47,6 +48,7 @@ export function ChannelDetail() {
   const [showAdmins, setShowAdmins] = useState(false);
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
+  const [imgUploading, setImgUploading] = useState<'avatar' | 'banner' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -236,6 +238,20 @@ export function ChannelDetail() {
     }
   }
 
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'banner') {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImgUploading(type);
+    const res = await uploadChannelImage(channelId, file, type);
+    if (res.success) {
+      toast.success(`${type === 'avatar' ? 'Avatar' : 'Banner'} updated! 🎨`);
+      load();
+    } else {
+      toast.error(res.message || 'Upload failed');
+    }
+    setImgUploading(null);
+  }
+
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
   if (!channel) return <div className="p-8 text-center text-ink-tertiary">Channel not found</div>;
 
@@ -248,16 +264,18 @@ export function ChannelDetail() {
     <div className="pb-28">
       {/* Banner */}
       <div className="h-32 bg-gradient-to-br from-purple-600 to-pink-500 relative"
-           style={channel.banner_url ? { backgroundImage: `url(${channel.banner_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}>
+           style={channel.banner_url ? { backgroundImage: `url(${channel.banner_url.startsWith('http') ? channel.banner_url : `http://${window.location.hostname}:5000${channel.banner_url}`})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}>
       </div>
 
       {/* Header */}
       <div className="px-4 -mt-12 relative">
         <div className="flex items-end gap-4">
           <div className="w-24 h-24 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-3xl font-bold text-white border-4 border-surface-base overflow-hidden">
-            {channel.avatar_url
-              ? <img src={channel.avatar_url} alt={channel.name} className="w-full h-full object-cover" />
-              : channel.name.charAt(0).toUpperCase()}
+            {channel.avatar_url ? (
+              <img src={channel.avatar_url.startsWith('http') ? channel.avatar_url : `http://${window.location.hostname}:5000${channel.avatar_url}`} alt={channel.name} className="w-full h-full object-cover" />
+            ) : (
+              channel.name.charAt(0).toUpperCase()
+            )}
           </div>
           <div className="flex-1 pb-2">
             <h1 className="text-xl font-bold">{channel.name}</h1>
@@ -324,16 +342,7 @@ export function ChannelDetail() {
                     🎬 New Video
                   </button>
                   
-                  <button onClick={() => {
-                    const auth = localStorage.getItem('vb_auth');
-                    if (!auth) { alert('NO AUTH AT ALL'); return; }
-                    try {
-                      const parsed = JSON.parse(auth);
-                      alert('User: ' + parsed.user?.username + ' | Token start: ' + (parsed.token ? parsed.token.substring(0, 20) + '...' : 'NO TOKEN'));
-                    } catch (e: any) { alert('PARSE ERROR: ' + e.message); }
-                  }} className="flex-1 py-3 rounded-lg bg-red-500 text-white font-bold text-sm">
-                    🔍 Test Auth
-                  </button>
+                  
                 </div>
                 )}
                 {posts.length === 0 ? (
@@ -471,7 +480,7 @@ export function ChannelDetail() {
               <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => setShowUploadVideo(false)} disabled={uploading} className="flex-1 py-3 rounded-xl bg-surface-raised text-white font-bold">Cancel</button>
                 <button type="submit" disabled={uploading} className="flex-1 py-3 rounded-xl bg-brand-500 text-black font-bold">
-                  {uploading ? `Uploading ${uploadProgress}%` : 'Upload'}
+                  {uploading ? `Saving ${uploadProgress}%` : 'Save'}
                 </button>
               </div>
             </form>
@@ -489,10 +498,22 @@ export function ChannelDetail() {
                 value={settingsForm.name} onChange={e => setSettingsForm({ ...settingsForm, name: e.target.value })} />
               <textarea placeholder="Description" className="input-base min-h-[60px]"
                 value={settingsForm.description} onChange={e => setSettingsForm({ ...settingsForm, description: e.target.value })} />
-              <input type="text" placeholder="Avatar URL" className="input-base"
-                value={settingsForm.avatarUrl} onChange={e => setSettingsForm({ ...settingsForm, avatarUrl: e.target.value })} />
-              <input type="text" placeholder="Banner URL" className="input-base"
-                value={settingsForm.bannerUrl} onChange={e => setSettingsForm({ ...settingsForm, bannerUrl: e.target.value })} />
+              <div className="space-y-1">
+                <label className="text-xs text-ink-tertiary">Channel Avatar</label>
+                <input type="file" accept="image/*" id="avatar-upload" className="hidden"
+                  onChange={e => handleImageUpload(e, 'avatar')} />
+                <label htmlFor="avatar-upload" className="block w-full py-2 rounded-lg bg-surface-raised text-center text-sm border border-white/10 cursor-pointer">
+                  {imgUploading === 'avatar' ? 'Uploading...' : '📷 Upload Avatar'}
+                </label>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-ink-tertiary">Channel Banner</label>
+                <input type="file" accept="image/*" id="banner-upload" className="hidden"
+                  onChange={e => handleImageUpload(e, 'banner')} />
+                <label htmlFor="banner-upload" className="block w-full py-2 rounded-lg bg-surface-raised text-center text-sm border border-white/10 cursor-pointer">
+                  {imgUploading === 'banner' ? 'Uploading...' : '🖼 Upload Banner'}
+                </label>
+              </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowSettings(false)} className="btn-ghost py-2 flex-1">Cancel</button>
                 <Button type="submit" className="py-2 flex-1">Save</Button>

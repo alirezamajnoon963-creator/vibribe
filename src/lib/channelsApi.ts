@@ -313,3 +313,60 @@ export async function uploadVideoBase64(
 }
 
 // Upload video via Base64 (bypasses browser FormData issues)
+
+// ============ IMAGE UPLOAD (Avatar & Banner) ============
+
+export async function uploadChannelImage(
+  channelId: number,
+  file: File,
+  type: 'avatar' | 'banner'
+): Promise<any> {
+  try {
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const res = await fetch(`${API_URL}/channels/${channelId}/upload-image`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ base64, type })
+    });
+    return await res.json();
+  } catch (err: any) {
+    return { success: false, message: err.message || 'Upload failed' };
+  }
+}
+
+export async function pinChannel(channelId: number, pinned: boolean) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/pin`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ pinned })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function muteChannel(channelId: number, muted: boolean) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/mute`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ muted })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getChannelUserSettings(channelId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/user-settings`, {
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false, settings: { is_pinned: false, is_muted: false } }; }
+}

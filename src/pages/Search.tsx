@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { searchUsers } from '../lib/api';
 import { Avatar } from '../components/Avatar';
+import { isUserOnline } from '../lib/timeUtils';
 
 export function Search() {
   const [query, setQuery] = useState('');
@@ -39,7 +40,7 @@ export function Search() {
       <div className="space-y-3">
         {results.map(u => (
           <Link key={u.id} to={`/profile/${u.username}`} className="card p-4 flex items-center gap-4 hover:bg-surface-raised transition">
-            <Avatar src={u.avatarUrl} name={u.displayName} size="md" />
+            <Avatar src={u.avatarUrl} name={u.displayName} size="md" tier={u.tier} isOnline={isUserOnline(u.lastSeen)} />
             <div className="flex-1">
               <h3 className="font-bold text-sm flex items-center gap-1">
                 {u.displayName} {u.tier === 'premium' ? '⭐' : u.tier === 'silver' ? '🟡' : ''}

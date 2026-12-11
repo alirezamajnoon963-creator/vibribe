@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getChannel, getChannelMessages, sendChannelMessage } from '../lib/channelsApi';
+import { getChannel, getChannelMessages, sendChannelMessage, pinChannel, muteChannel, getChannelUserSettings } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
 
@@ -19,6 +19,8 @@ export function ChannelChat() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [isPinned, setIsPinned] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
   const canSend = role === 'owner' || role === 'admin';
 
@@ -31,6 +33,13 @@ export function ChannelChat() {
     }
     const msgs = await getChannelMessages(channelId);
     setMessages(msgs);
+    if (user) {
+      const settings = await getChannelUserSettings(channelId);
+      if (settings.success) {
+        setIsPinned(settings.settings.is_pinned);
+        setIsMuted(settings.settings.is_muted);
+      }
+    }
     setLoading(false);
   }
 
@@ -61,6 +70,22 @@ export function ChannelChat() {
   }
 
 
+  async function handlePin() {
+    const res = await pinChannel(channelId, !isPinned);
+    if (res.success) {
+      setIsPinned(!isPinned);
+      toast.success(!isPinned ? 'Channel pinned 📌' : 'Channel unpinned');
+    }
+  }
+
+  async function handleMute() {
+    const res = await muteChannel(channelId, !isMuted);
+    if (res.success) {
+      setIsMuted(!isMuted);
+      toast.success(!isMuted ? 'Channel muted 🔇' : 'Channel unmuted 🔊');
+    }
+  }
+
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
   if (!channel) return <div className="p-8 text-center text-ink-tertiary">Channel not found</div>;
 
@@ -75,6 +100,12 @@ export function ChannelChat() {
           <h3 className="font-bold text-sm truncate">{channel.name}</h3>
           <p className="text-xs text-ink-tertiary">{channel.subscriber_count} subscribers</p>
         </div>
+        <button onClick={handlePin} className={`text-xl ${isPinned ? 'text-brand-400' : 'text-ink-tertiary'} hover:text-brand-400 transition`} title={isPinned ? 'Unpin' : 'Pin'}>
+          📌
+        </button>
+        <button onClick={handleMute} className={`text-xl ${isMuted ? 'text-red-400' : 'text-ink-tertiary'} hover:text-red-400 transition`} title={isMuted ? 'Unmute' : 'Mute'}>
+          {isMuted ? '🔇' : '🔊'}
+        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">

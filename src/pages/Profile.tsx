@@ -3,10 +3,11 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { toast } from '../components/Toast';
-import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts } from '../lib/api';
+import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories } from '../lib/api';
 import { useAuth } from '../store/auth';
 import { Avatar } from '../components/Avatar';
 import { compressImage } from '../lib/imageUtils';
+import { formatLastSeen, isUserOnline } from '../lib/timeUtils';
 
 export function Profile() {
   const nav = useNavigate();
@@ -24,6 +25,7 @@ export function Profile() {
   const [saving, setSaving] = useState(false);
   
   const [allItems, setAllItems] = useState<any[]>([]);
+  const [userStories, setUserStories] = useState<any[]>([]);
   const [savedPostsData, setSavedPostsData] = useState<any[]>([]);
   const [savedStoriesData, setSavedStoriesData] = useState<any[]>([]);
 
@@ -34,6 +36,9 @@ export function Profile() {
     
     const itemsData = await getAllItems();
     setAllItems(itemsData);
+
+    const allStories = await getStories();
+    setUserStories(allStories.filter(st => st.userId === (isOwnProfile ? currentUser.id : profileUser?.id)));
 
     if (isOwnProfile) {
       setProfileUser(currentUser);
@@ -129,7 +134,7 @@ export function Profile() {
         )}
 
         <div className="relative mb-4">
-          <div className={profileUser.tier === "gold" ? "pro-card p-1 rounded-full" : ""}><Avatar src={profileUser.avatarUrl} name={profileUser.displayName} size="xl" /></div>
+          <div className={profileUser.tier === "gold" ? "pro-card p-1 rounded-full" : ""}><Avatar src={profileUser.avatarUrl} name={profileUser.displayName} size="xl" tier={profileUser.tier} isOnline={profileUser.isOnline} /></div>
           {isOwnProfile && (
             <label className="absolute bottom-0 right-0 bg-brand-500 text-black w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-lg hover:bg-brand-400 transition">
               📷
@@ -303,6 +308,27 @@ export function Profile() {
           </div>
         </div>
       )}
+
+        {/* User Stories Section */}
+        {userStories.length > 0 && (
+          <div className="mt-8">
+            <h3 className="text-sm font-bold text-white mb-3 px-4">Stories</h3>
+            <div className="flex overflow-x-auto gap-3 px-4 pb-4 custom-scrollbar">
+              {userStories.map(story => (
+                <div key={story.id} className="shrink-0 w-32 h-48 rounded-xl bg-black border border-white/10 overflow-hidden relative">
+                  {story.mediaUrl ? (
+                    <video src={story.mediaUrl} className="w-full h-full object-cover" autoPlay loop muted playsInline />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-surface-raised text-2xl">📝</div>
+                  )}
+                  <div className="absolute bottom-2 left-2 right-2 text-[10px] text-white bg-black/50 p-1 rounded truncate">
+                    {story.content || 'Story'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getPosts, createPost, toggleLikePost, getStories, createStory, deletePost, toggleSavePost, getComments, addComment } from '../lib/api';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
+import { isUserOnline } from '../lib/timeUtils';
 
 const LONG_CATEGORIES = ['FPS', 'MOBA', 'Battle Royale', 'Horror', 'RPG', 'Sports', 'Highlights', 'Tutorials', 'Funny', 'Esports', 'Speedrun', 'Stream', 'IRL', 'Other'];
 
@@ -41,6 +42,10 @@ export function Home() {
   useEffect(() => { if (user) loadData(); }, [user]);
 
   async function handleCreatePost() {
+    if (user && user.tier === 'bronze') {
+      toast.error('Only Silver and Premium users can post!');
+      return;
+    }
     if ((!newPostText.trim() && !postImage) || isPosting) return;
     if (selectedCategories.length < 2) return toast.error('Please select at least 2 categories');
     setIsPosting(true);
@@ -110,6 +115,8 @@ export function Home() {
   return (
     <div className="max-w-lg mx-auto relative pb-20 p-4">
       
+
+      
       {activePostForComments && (
         <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex flex-col justify-end animate-fade-in">
           <div className="bg-surface-card w-full max-h-[80vh] rounded-t-3xl flex flex-col">
@@ -120,7 +127,7 @@ export function Home() {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {comments.length === 0 ? <p className="text-center text-ink-tertiary mt-4">No comments yet.</p> : comments.map(c => (
                   <div key={c.id} className="flex gap-3">
-                    <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
+                    <Avatar src={c.avatar_url} name={c.display_name} size="sm" tier={c.tier} isOnline={isUserOnline(c.last_seen)} />
                     <div className="bg-surface-raised rounded-xl p-3 flex-1">
                       <p className="font-bold text-xs text-white mb-1">{c.display_name} <span className="text-ink-tertiary font-normal">@{c.username}</span></p>
                       <p className="text-sm text-gray-200">{c.content}</p>
@@ -200,6 +207,7 @@ export function Home() {
         )}
         <div className="flex justify-end items-center mt-2">
           <button onClick={handleCreatePost} disabled={isPosting || (!newPostText.trim() && !postImage)} className="bg-brand-500 text-black px-6 py-2 rounded-xl font-bold text-sm disabled:opacity-50">{isPosting ? 'Posting...' : 'Post'}</button>
+            {user?.tier === 'bronze' && <p className="text-[10px] text-ink-tertiary text-right mt-1">Only Silver & Premium can post</p>}
         </div>
       </div>
 
@@ -214,7 +222,7 @@ export function Home() {
             <div key={post.id} className={`${bgClass} rounded-2xl p-4`}>
               <div className="flex items-center gap-3 mb-3">
                 <div className={post.tier === 'gold' ? 'p-[2px] rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.5)]' : ''}>
-                   <Avatar src={post.avatarUrl} name={post.displayName} size="md" />
+                   <Avatar src={post.avatarUrl} name={post.displayName} size="md" tier={post.tier} isOnline={isUserOnline(post.last_seen)} />
                 </div>
                 <div>
                   <p className="font-bold text-sm text-white flex items-center gap-1">
