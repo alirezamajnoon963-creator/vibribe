@@ -31,8 +31,9 @@ export function Home() {
       const [fetchedPosts, fetchedStories] = await Promise.all([getPosts(), getStories()]);
       setPosts(fetchedPosts || []);
       const groupedStories = (fetchedStories || []).reduce((acc: any, story: any) => {
-        if (!acc[story.userId]) acc[story.userId] = { user: story, stories: [story] };
-        else acc[story.userId].stories.push(story);
+        const userId = story.user?.user_id || story.userId;
+        if (!acc[userId]) acc[userId] = { user: story.user, stories: [story] };
+        else acc[userId].stories.push(story);
         return acc;
       }, {});
       setStories(Object.values(groupedStories));
@@ -173,7 +174,15 @@ export function Home() {
             <div className="w-16 h-16 rounded-full border-2 border-brand-500 p-0.5 hover:scale-105 transition">
               <div className="w-full h-full rounded-full overflow-hidden"><Avatar src={s.user.avatar_url} name={s.user.display_name} size="full" /></div>
             </div>
-            <span className="text-[10px] text-ink-secondary text-center w-16 truncate">{s.user.user_id === user.id ? 'You' : s.user.display_name}</span>
+            <span className="text-[10px] text-ink-secondary text-center w-16 truncate">
+              {console.log('STORY DEBUG:', { storyUserId: s.user.user_id, currentUserId: user.id })}
+              {console.log('STORY DEBUG:', { storyUserId: s.user.user_id, currentUserId: user.id })}
+              {s.user.user_id === user.id ? (
+                <span className="text-blue-400 font-bold">(you)</span>
+              ) : (
+                s.user.display_name
+              )}
+            </span>
           </div>
         ))}
       </div>
@@ -214,7 +223,7 @@ export function Home() {
       <div className="space-y-4">
         {posts.map(post => {
           let bgClass = 'bg-surface-card';
-          if (post.tier === 'gold') bgClass = 'bg-surface-card post-bg-gold border border-yellow-500/30';
+          if (post.tier === 'gold') bgClass = 'bg-surface-card border border-yellow-500/30';
           else if (post.tier === 'silver') bgClass = 'bg-surface-card post-bg-silver border border-gray-400/30';
           else if (post.tier === 'bronze') bgClass = 'bg-surface-card post-bg-bronze border border-orange-700/30';
 

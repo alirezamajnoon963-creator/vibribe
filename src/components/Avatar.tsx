@@ -4,7 +4,8 @@ export function Avatar({ src, name, size = 'md', tier, isOnline }: { src?: strin
     sm: 'w-8 h-8 text-xs',
     md: 'w-10 h-10 text-sm',
     lg: 'w-16 h-16 text-xl',
-    xl: 'w-24 h-24 text-4xl border-4 border-surface-base shadow-glow'
+    xl: 'w-24 h-24 text-4xl border-4 border-surface-base shadow-glow',
+    full: 'w-full h-full text-2xl'
   };
 
   // تعیین رنگ حاشیه
