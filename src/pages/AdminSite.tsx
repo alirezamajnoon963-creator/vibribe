@@ -4,12 +4,14 @@ import { useAuth } from '../store/auth';
 import { getAllUsers, adminUpdateUser, sendGlobalAirdrop, sendBroadcast, EVENTS_CALENDAR } from '../lib/api';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
+import { AdminCards } from '../components/AdminCards';
+import { AdminPacks } from '../components/AdminPacks';
 
 export function AdminSite() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'users' | 'challenges' | 'reports' | 'calendar'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'users' | 'challenges' | 'reports' | 'calendar' | 'cards' | 'boxes' | 'packs'>('dashboard');
   const [users, setUsers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -24,7 +26,7 @@ export function AdminSite() {
 
   useEffect(() => { loadData(); }, []);
 
-  if (!user || user.username !== 'first') {
+  if (!user || (user.username !== 'first' && user.username !== 'Alex2001' && user.tier !== 'gold')) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center text-white">
         <div className="text-center">
@@ -60,6 +62,7 @@ export function AdminSite() {
             { id: 'challenges', icon: '🎮', label: 'Challenges' },
             { id: 'reports', icon: '🚨', label: 'Reports' },
             { id: 'calendar', icon: '📅', label: 'Events Calendar' },
+            { id: 'packs', icon: '🎁', label: 'Packs' },
           ].map(tab => (
             <button 
               key={tab.id} 
@@ -208,6 +211,8 @@ export function AdminSite() {
             </div>
           </div>
         )}
+
+        {activeTab === 'packs' && <AdminPacks />}
 
         {activeTab === 'calendar' && (
           <div>

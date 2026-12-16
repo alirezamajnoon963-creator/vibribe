@@ -3,6 +3,7 @@ import { useAuth } from '../store/auth';
 import { getComments, addComment } from '../lib/api';
 import { toast } from '../components/Toast';
 import { Avatar } from './Avatar';
+import { useFont } from '../hooks/useFont';
 import { isUserOnline } from '../lib/timeUtils';
 
 export function CommentsModal({ post, onClose, onRefresh }: { post: any, onClose: () => void, onRefresh: () => void }) {

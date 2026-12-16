@@ -28,7 +28,7 @@ export function Search() {
         <input
           type="text"
           placeholder="Search users by name or @username..."
-          className="input-base"
+          className="input-base !font-normal"
           value={query}
           onChange={e => setQuery(e.target.value)}
         />

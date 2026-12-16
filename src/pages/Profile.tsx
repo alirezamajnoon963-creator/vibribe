@@ -6,10 +6,12 @@ import { toast } from '../components/Toast';
 import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories } from '../lib/api';
 import { useAuth } from '../store/auth';
 import { Avatar } from '../components/Avatar';
+import { useFont } from '../hooks/useFont';
 import { compressImage } from '../lib/imageUtils';
 import { formatLastSeen, isUserOnline } from '../lib/timeUtils';
 
 export function Profile() {
+  const fontClass = useFont();
   const nav = useNavigate();
   const { username } = useParams();
   const { user: currentUser, setUser } = useAuth();
@@ -38,7 +40,9 @@ export function Profile() {
     setAllItems(itemsData);
 
     const allStories = await getStories();
-    setUserStories(allStories.filter(st => st.userId === (isOwnProfile ? currentUser.id : profileUser?.id)));
+    const targetUserId = isOwnProfile ? currentUser.id : profileUser?.id;
+    console.log('STORY LOAD DEBUG:', { targetUserId, totalStories: allStories.length, storyUsers: allStories.map(s => s.user?.user_id) });
+    setUserStories(allStories.filter(st => st.user?.user_id === targetUserId));
 
     if (isOwnProfile) {
       setProfileUser(currentUser);
@@ -146,14 +150,14 @@ export function Profile() {
         <div className="text-center w-full mb-4">
           <h2 className={`text-3xl font-bold flex items-center justify-center gap-2 ${nameFont} font-clash`}>
             {profileUser.displayName}
-            {profileUser.equippedCard && profileUser.equippedCard !== 'default' && (
+            {(profileUser.tier === 'gold' || profileUser.tier === 'premium' || profileUser.tier === 'PRO') && (
               <span className="text-xs bg-gold-500 text-black px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.5)] font-clash tracking-widest">⭐ PRO</span>
             )}
           </h2>
           <p className="text-ink-secondary text-sm mt-1">@{profileUser.username}</p>
         </div>
 
-        {profileUser.bio && <p className="text-ink-secondary text-sm text-center mb-4 px-4 leading-relaxed">{profileUser.bio}</p>}
+        {profileUser.bio && <p className={`text-ink-secondary text-sm text-center mb-4 px-4 leading-relaxed ${fontClass}`}>{profileUser.bio}</p>}
 
         {isOwnProfile ? (
           <div className="flex flex-col items-center gap-3 mb-6 w-full">

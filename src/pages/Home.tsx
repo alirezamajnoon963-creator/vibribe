@@ -1,14 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store/auth';
 import { useNavigate } from 'react-router-dom';
-import { getPosts, createPost, toggleLikePost, getStories, createStory, deletePost, toggleSavePost, getComments, addComment } from '../lib/api';
+import { getPosts, createPost, toggleLikePost, getStories, createStory, deletePost, toggleSavePost, getComments, addComment, toggleLikeStory, getStoryComments, addStoryComment, toggleSaveStory, getStorySavedCount, shareStory, getChats } from '../lib/api';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
+import { useFont } from '../hooks/useFont';
 import { isUserOnline } from '../lib/timeUtils';
 
 const LONG_CATEGORIES = ['FPS', 'MOBA', 'Battle Royale', 'Horror', 'RPG', 'Sports', 'Highlights', 'Tutorials', 'Funny', 'Esports', 'Speedrun', 'Stream', 'IRL', 'Other'];
 
 export function Home() {
+  const fontClass = useFont();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [posts, setPosts] = useState<any[]>([]);
@@ -17,6 +19,13 @@ export function Home() {
   const [isPosting, setIsPosting] = useState(false);
   const [stories, setStories] = useState<any[]>([]);
   const [activeStory, setActiveStory] = useState<any>(null);
+  const [storyLikes, setStoryLikes] = useState<{ [key: number]: number }>({});
+  const [showStoryComments, setShowStoryComments] = useState(false);
+  const [storyComments, setStoryComments] = useState<any[]>([]);
+  const [newStoryComment, setNewStoryComment] = useState('');
+  const [storySaved, setStorySaved] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [chats, setChats] = useState<any[]>([]);
   const storyFileRef = useRef<HTMLInputElement>(null);
   const [activePostForComments, setActivePostForComments] = useState<any>(null);
   const [comments, setComments] = useState<any[]>([]);
@@ -41,6 +50,58 @@ export function Home() {
   }
 
   useEffect(() => { if (user) loadData(); }, [user]);
+
+  async function handleLikeStory(storyId: number) {
+    const res = await toggleLikeStory(storyId);
+    if (res.success) {
+      setStoryLikes(prev => ({ ...prev, [storyId]: res.count }));
+    }
+  }
+
+  
+
+  async function handleOpenStoryComments(storyId: number) {
+    setShowStoryComments(true);
+    const comments = await getStoryComments(storyId);
+    setStoryComments(comments);
+    const savedCount = await getStorySavedCount(storyId);
+    setStorySaved(savedCount > 0);
+  }
+
+  async function handleAddStoryComment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newStoryComment.trim() || !activeStory) return;
+    const res = await addStoryComment(activeStory.stories[0].id, newStoryComment);
+    if (res.success) {
+      setNewStoryComment('');
+      const updated = await getStoryComments(activeStory.stories[0].id);
+      setStoryComments(updated);
+    }
+  }
+
+  async function handleSaveStory(storyId: number) {
+    const res = await toggleSaveStory(storyId);
+    if (res.success) {
+      setStorySaved(res.saved);
+    }
+  }
+
+  async function handleShareStory() {
+    setShowShareModal(true);
+    const fetchedChats = await getChats(user.id);
+    setChats(fetchedChats || []);
+  }
+
+  async function handleSendStoryToFriend(receiverId: number) {
+    if (!activeStory) return;
+    const res = await shareStory(activeStory.stories[0].id, receiverId);
+    if (res.success) {
+      toast.success('Story sent! 📤');
+      setShowShareModal(false);
+    } else {
+      toast.error('Failed to send');
+    }
+  }
 
   async function handleCreatePost() {
     if (user && user.tier === 'bronze') {
@@ -159,6 +220,52 @@ export function Home() {
           </div>
           <div className="flex-1 flex items-center justify-center relative bg-black">
             <video src={activeStory.stories[0].mediaUrl} autoPlay controls={false} className="max-w-full max-h-full object-contain" onEnded={() => setActiveStory(null)} playsInline />
+            
+            {/* Action Buttons - Exact YouTube Style (SVG Icons) */}
+            <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 z-50">
+              
+              {/* Like */}
+              <button onClick={(e) => { e.stopPropagation(); handleLikeStory(activeStory.stories[0].id); }} className="flex flex-col items-center text-white group">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition ${storyLikes[activeStory.stories[0].id] ? 'bg-red-500/20' : 'bg-black/40 group-hover:bg-black/60'}`}>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill={storyLikes[activeStory.stories[0].id] ? "currentColor" : "none"} viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-7 h-7 ${storyLikes[activeStory.stories[0].id] ? 'text-red-500' : 'text-white'}`}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                  </svg>
+                </div>
+                <span className={`text-[10px] font-bold mt-1 ${storyLikes[activeStory.stories[0].id] ? 'text-red-500' : 'text-white'}`}>
+                  {storyLikes[activeStory.stories[0].id] || 0}
+                </span>
+              </button>
+
+              {/* Comment */}
+              <button onClick={(e) => { e.stopPropagation(); handleOpenStoryComments(activeStory.stories[0].id); }} className="flex flex-col items-center text-white group">
+                <div className="w-12 h-12 rounded-full bg-black/40 flex items-center justify-center group-hover:bg-black/60 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-7 h-7">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 20.25c4.97 0 9-3.694 9-8.25s-4.03-8.25-9-8.25S3 7.444 3 12c0 2.104.859 4.023 2.273 5.48.432.447.74 1.04.586 1.641a4.483 4.483 0 01-.923 1.785A5.969 5.969 0 006 21c1.282 0 2.47-.402 3.445-1.087.81.22 1.668.337 2.555.337z" />
+                  </svg>
+                </div>
+                <span className="text-[10px] font-bold mt-1">Comment</span>
+              </button>
+
+              {/* Share */}
+              <button onClick={(e) => { e.stopPropagation(); handleShareStory(); }} className="flex flex-col items-center text-white group">
+                <div className="w-12 h-12 rounded-full bg-black/40 flex items-center justify-center group-hover:bg-black/60 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-7 h-7">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+                  </svg>
+                </div>
+                <span className="text-[10px] font-bold mt-1">Share</span>
+              </button>
+
+              {/* Save */}
+              <button onClick={(e) => { e.stopPropagation(); handleSaveStory(activeStory.stories[0].id); }} className="flex flex-col items-center text-white group">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition ${storySaved ? 'bg-yellow-500/20' : 'bg-black/40 group-hover:bg-black/60'}`}>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill={storySaved ? "currentColor" : "none"} viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-7 h-7 ${storySaved ? 'text-yellow-400' : 'text-white'}`}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+                  </svg>
+                </div>
+                <span className={`text-[10px] font-bold mt-1 ${storySaved ? 'text-yellow-400' : 'text-white'}`}>Save</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -241,7 +348,7 @@ export function Home() {
                   <p className="text-xs text-ink-tertiary">@{post.username}</p>
                 </div>
               </div>
-              <p className="text-sm text-gray-200 mb-3 whitespace-pre-wrap">{post.content}</p>
+              <p className={`text-sm text-gray-200 mb-3 whitespace-pre-wrap ${fontClass}`}>{post.content}</p>
               {post.mediaUrl && (
                 <img src={post.mediaUrl.startsWith('data:') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`} className="w-full rounded-xl mb-3 object-cover max-h-96" />
               )}
@@ -269,6 +376,57 @@ export function Home() {
           );
         })}
       </div>
+      {/* Story Comments Modal */}
+      {showStoryComments && activeStory && (
+        <div className="fixed inset-0 z-[200] bg-black/80 flex items-end sm:items-center justify-center p-4" onClick={() => setShowStoryComments(false)}>
+          <div className="bg-surface-card w-full max-w-sm max-h-[70vh] rounded-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center p-4 border-b border-white/10">
+              <h3 className="font-bold">Comments</h3>
+              <button onClick={() => setShowStoryComments(false)} className="text-ink-tertiary text-xl">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {storyComments.length === 0 ? (
+                <p className="text-center text-ink-tertiary text-sm">No comments yet.</p>
+              ) : storyComments.map(c => (
+                <div key={c.id} className="flex gap-2">
+                  <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
+                  <div className="flex-1">
+                    <p className="text-xs font-bold">{c.display_name}</p>
+                    <p className="text-sm">{c.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleAddStoryComment} className="p-3 border-t border-white/10 flex gap-2">
+              <input value={newStoryComment} onChange={e => setNewStoryComment(e.target.value)} placeholder="Add comment..." className="input-base flex-1 text-sm" />
+              <button type="submit" className="px-4 rounded-lg bg-brand-500 text-black font-bold text-sm">Send</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Share Story Modal */}
+      {showShareModal && activeStory && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setShowShareModal(false)}>
+          <div className="bg-surface-card w-full max-w-sm max-h-[70vh] rounded-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center p-4 border-b border-white/10">
+              <h3 className="font-bold">Share Story to...</h3>
+              <button onClick={() => setShowShareModal(false)} className="text-ink-tertiary text-xl">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2">
+              {chats.length === 0 ? (
+                <p className="text-center text-ink-tertiary text-sm p-4">No chats yet.</p>
+              ) : chats.map(chat => (
+                <button key={chat.partner.id} onClick={() => handleSendStoryToFriend(chat.partner.id)} className="w-full flex items-center gap-3 p-3 hover:bg-white/5 rounded-lg transition text-left">
+                  <Avatar src={chat.partner.avatarUrl} name={chat.partner.displayName} size="md" tier={chat.partner.tier} />
+                  <span className="font-bold text-sm">{chat.partner.displayName}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

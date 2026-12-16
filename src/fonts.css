@@ -1,0 +1,66 @@
+
+/* ============ FONT DEFINITIONS ============ */
+
+@font-face { font-family: 'Tangerine'; src: url('/fonts/Tangerine.woff2') format('woff2'); }
+@font-face { font-family: 'Great Vibes'; src: url('/fonts/Great.woff2') format('woff2'); }
+@font-face { font-family: 'Julius Sans One'; src: url('/fonts/JULIUS.woff2') format('woff2'); }
+@font-face { font-family: 'Alex Brush'; src: url('/fonts/Alex.woff2') format('woff2'); }
+@font-face { font-family: 'Pacifico'; src: url('/fonts/Pacifico.woff2') format('woff2'); }
+@font-face { font-family: 'Forum'; src: url('/fonts/Forum.woff2') format('woff2'); }
+@font-face { font-family: 'Gloock'; src: url('/fonts/Gloock.woff2') format('woff2'); }
+@font-face { font-family: 'DynaPuff'; src: url('/fonts/DynaPuff.woff2') format('woff2'); }
+@font-face { font-family: 'Rokkitt'; src: url('/fonts/Rokkitt.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; src: url('/fonts/Courier.woff2') format('woff2'); }
+@font-face { font-family: 'Calistoga'; src: url('/fonts/Calistoga.woff2') format('woff2'); }
+@font-face { font-family: 'Dosis'; src: url('/fonts/Dosis.woff2') format('woff2'); }
+@font-face { font-family: 'Wellfleet'; src: url('/fonts/Wellfleet.woff2') format('woff2'); }
+@font-face { font-family: 'Barriecito'; src: url('/fonts/Barriecito.woff2') format('woff2'); }
+@font-face { font-family: 'Freehand'; src: url('/fonts/Freehand.woff2') format('woff2'); }
+@font-face { font-family: 'Big Shoulders Display'; src: url('/fonts/BigShoulder.woff2') format('woff2'); }
+@font-face { font-family: 'Luckiest Guy'; src: url('/fonts/LUCKIEST.woff2') format('woff2'); }
+@font-face { font-family: 'Aboreto'; src: url('/fonts/ABORE.woff2') format('woff2'); }
+@font-face { font-family: 'Grandstander'; src: url('/fonts/Grands.woff2') format('woff2'); }
+@font-face { font-family: 'Nixie One'; src: url('/fonts/NixieOne.woff2') format('woff2'); }
+@font-face { font-family: 'Vast Shadow'; src: url('/fonts/VAST.woff2') format('woff2'); }
+@font-face { font-family: 'Finger Paint'; src: url('/fonts/Finger.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/fonts/IBM PLEX.woff2') format('woff2'); }
+@font-face { font-family: 'Squada One'; src: url('/fonts/Squada.woff2') format('woff2'); }
+@font-face { font-family: 'Josefin Sans'; src: url('/fonts/Josefin.woff2') format('woff2'); }
+@font-face { font-family: 'Pirata One'; src: url('/fonts/PirataOne.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; src: url('/fonts/Montser.woff2') format('woff2'); }
+@font-face { font-family: 'Manrope'; src: url('/fonts/Manrop.woff2') format('woff2'); }
+@font-face { font-family: 'Libre Baskerville'; src: url('/fonts/Libre.woff2') format('woff2'); }
+@font-face { font-family: 'Impact'; src: url('/fonts/IMPACT.woff') format('woff'); }
+
+/* ============ FONT CLASSES ============ */
+
+.font-Tangerine { font-family: 'Tangerine', cursive !important; }
+.font-Great { font-family: 'Great Vibes', cursive !important; }
+.font-JULIUS { font-family: 'Julius Sans One', sans-serif !important; }
+.font-Alex { font-family: 'Alex Brush', cursive !important; }
+.font-Pacifico { font-family: 'Pacifico', cursive !important; }
+.font-Forum { font-family: 'Forum', serif !important; }
+.font-Gloock { font-family: 'Gloock', serif !important; }
+.font-DynaPuff { font-family: 'DynaPuff', cursive !important; }
+.font-Rokkitt { font-family: 'Rokkitt', serif !important; }
+.font-Courier { font-family: 'Courier Prime', monospace !important; }
+.font-Calistoga { font-family: 'Calistoga', serif !important; }
+.font-Dosis { font-family: 'Dosis', sans-serif !important; }
+.font-Wellfleet { font-family: 'Wellfleet', serif !important; }
+.font-Barriecito { font-family: 'Barriecito', cursive !important; }
+.font-Freehand { font-family: 'Freehand', cursive !important; }
+.font-BigShoulder { font-family: 'Big Shoulders Display', sans-serif !important; }
+.font-LUCKIEST { font-family: 'Luckiest Guy', cursive !important; }
+.font-ABORE { font-family: 'Aboreto', sans-serif !important; }
+.font-Grands { font-family: 'Grandstander', cursive !important; }
+.font-NixieOne { font-family: 'Nixie One', serif !important; }
+.font-VAST { font-family: 'Vast Shadow', serif !important; }
+.font-Finger { font-family: 'Finger Paint', cursive !important; }
+.font-IBM-PLEX { font-family: 'IBM Plex Sans', sans-serif !important; }
+.font-Squada { font-family: 'Squada One', sans-serif !important; }
+.font-Josefin { font-family: 'Josefin Sans', sans-serif !important; }
+.font-PirataOne { font-family: 'Pirata One', serif !important; }
+.font-Montser { font-family: 'Montserrat', sans-serif !important; }
+.font-Manrop { font-family: 'Manrope', sans-serif !important; }
+.font-Libre { font-family: 'Libre Baskerville', serif !important; }
+.font-IMPACT { font-family: 'Impact', sans-serif !important; }

@@ -134,12 +134,12 @@ export async function getFollowStats(userId: number): Promise<any> { try { const
 export async function isFollowing(targetUserId: number, currentUserId: number): Promise<boolean> { try { const res = await fetch(`${API_URL}/users/${targetUserId}/is-following/${currentUserId}`); const data = await res.json(); return data.isFollowing || false; } catch { return false; } }
 export async function getChats(userId: number): Promise<any[]> { try { const res = await fetch(`${API_URL}/chats/${userId}`); const data = await res.json(); if (data.success) return data.chats.map((c: any) => ({ partner: { id: c.partner_id, username: c.username, displayName: c.display_name, avatarUrl: c.avatar_url, lastSeen: c.last_seen, tier: c.tier }, lastMessage: c.last_message, time: new Date(c.created_at).getTime() })); return []; } catch { return []; } }
 export async function getMessages(userId: number, partnerId: number): Promise<any[]> { try { const res = await fetch(`${API_URL}/messages/${userId}/${partnerId}`); const data = await res.json(); return data.success ? data.messages : []; } catch { return []; } }
-export async function sendMessage(senderId: number, receiverId: number, content: string, replyToId?: number, mediaType?: string, mediaUrl?: string, fileName?: string): Promise<any> {
+export async function sendMessage(senderId: number, receiverId: number, content: string, replyToId?: number, mediaType?: string, mediaUrl?: string, fileName?: string, font?: string): Promise<any> {
   try {
     const res = await fetch(`${API_URL}/messages`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ senderId, receiverId, content, replyToId, mediaType, mediaUrl, fileName })
+      body: JSON.stringify({ senderId, receiverId, content, replyToId, mediaType, mediaUrl, fileName, font: font || 'default' })
     });
     const data = await res.json();
     return { success: data.success };
@@ -293,6 +293,67 @@ export async function getSavedStories(userId: number): Promise<any[]> {
 export async function toggleLikePost(postId: number, userId: number): Promise<any> {
   try {
     const res = await fetch(`${API_URL}/posts/${postId}/like`, { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ userId }) });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function toggleLikeStory(storyId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/stories/${storyId}/like`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getStoryComments(storyId: number) {
+  try {
+    const res = await fetch(`${API_URL}/stories/${storyId}/comments`);
+    const data = await res.json();
+    return data.success ? data.comments : [];
+  } catch { return []; }
+}
+
+export async function addStoryComment(storyId: number, content: string) {
+  try {
+    const res = await fetch(`${API_URL}/stories/${storyId}/comment`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+
+
+export async function getStorySavedCount(storyId: number) {
+  try {
+    const res = await fetch(`${API_URL}/stories/${storyId}/saved`);
+    const data = await res.json();
+    return data.success ? data.count : 0;
+  } catch { return 0; }
+}
+
+export async function shareStory(storyId: number, receiverId: number) {
+  try {
+    const res = await fetch(`${API_URL}/stories/${storyId}/share`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ receiverId })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function updateFont(userId: number, font: string): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/users/${userId}/font`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ font })
+    });
     return await res.json();
   } catch { return { success: false }; }
 }

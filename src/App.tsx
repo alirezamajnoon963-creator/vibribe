@@ -22,6 +22,7 @@ import { Settings } from './pages/Settings';
 import { Notifications } from './pages/Notifications';
 import { Search } from './pages/Search';
 import { AIChat } from './pages/AIChat';
+import { AdminSite } from './pages/AdminSite';
 
 class ErrorBoundary extends React.Component<{children: React.ReactNode, name: string}, {error: string | null}> {
   state = { error: null as string | null };
@@ -44,7 +45,10 @@ function P({ name, children }: { name: string, children: React.ReactNode }) {
 
 export default function App() {
   const hydrate = useAuth((state: any) => state.hydrate);
+  const user = useAuth((state: any) => state.user);
+  
   useEffect(() => { hydrate(); }, [hydrate]);
+  
 
   return (
     <HashRouter>
@@ -53,6 +57,7 @@ export default function App() {
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/admin" element={<AdminSite />} />
         <Route element={<Layout />}>
           <Route path="/" element={<P name="Home"><Home /></P>} />
           <Route path="/explore" element={<P name="Explore"><Explore /></P>} />
