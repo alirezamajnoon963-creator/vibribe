@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from './Toast';
+import { ImageUploader } from './ImageUploader';
 import { AdminCards } from './AdminCards';
 
 const API_URL = `http://${window.location.hostname}:5000/api`;
@@ -182,7 +183,7 @@ export function AdminPacks() {
             </div>
             <div className="md:col-span-2">
               <label className="text-xs text-gray-400">Poster URL</label>
-              <input value={packForm.poster_url} onChange={e => setPackForm({...packForm, poster_url: e.target.value})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white mt-1" placeholder="https://... or data:image/..." />
+              <ImageUploader value={packForm.poster_url} onChange={(url) => setPackForm({...packForm, poster_url: url})} label="Upload Poster" />
             </div>
             <div>
               <label className="text-xs text-gray-400">Price ×1 (ACT)</label>
@@ -280,7 +281,7 @@ export function AdminPacks() {
           <div className="bg-gray-900 rounded-xl p-6 w-full max-w-md space-y-3 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h3 className="font-bold text-white">New Card</h3>
             <input value={cardForm.name} onChange={e => setCardForm({...cardForm, name: e.target.value})} placeholder="Name" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" />
-            <input value={cardForm.image_url} onChange={e => setCardForm({...cardForm, image_url: e.target.value})} placeholder="Image URL" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" />
+            <ImageUploader value={cardForm.image_url} onChange={(url) => setCardForm({...cardForm, image_url: url})} label="Upload Card Image" />
             <select value={cardForm.rarity} onChange={e => setCardForm({...cardForm, rarity: e.target.value})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
               <option value="common">Common</option>
               <option value="rare">Rare</option>
