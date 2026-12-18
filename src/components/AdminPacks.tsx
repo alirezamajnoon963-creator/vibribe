@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from './Toast';
+import { AdminBoxes } from './AdminBoxes';
 import { ImageUploader } from './ImageUploader';
 import { AdminCards } from './AdminCards';
 
@@ -42,6 +43,7 @@ export function AdminPacks() {
     price_1: 5,
     price_10: 45,
     expires_days: 7,
+    size: 50,
     cardIds: [] as number[],
     boxIds: [] as number[],
   });
@@ -94,6 +96,7 @@ export function AdminPacks() {
         price_1: packForm.price_1,
         price_10: packForm.price_10,
         expires_days: packForm.expires_days,
+        size: packForm.size,
         cardIds: packForm.cardIds,
         boxIds: packForm.boxIds,
       }),
@@ -102,7 +105,7 @@ export function AdminPacks() {
     if (data.success) {
       toast.success('Pack created!');
       setShowPackForm(false);
-      setPackForm({ name: '', description: '', poster_url: '', price_1: 5, price_10: 45, expires_days: 7, cardIds: [], boxIds: [] });
+      setPackForm({ name: '', description: '', poster_url: '', price_1: 5, price_10: 45, expires_days: 7, size: 50, cardIds: [], boxIds: [] });
       load();
     } else {
       toast.error(data.message || 'Failed');
@@ -192,6 +195,17 @@ export function AdminPacks() {
             <div>
               <label className="text-xs text-gray-400">Price ×10 (ACT)</label>
               <input type="number" value={packForm.price_10} onChange={e => setPackForm({...packForm, price_10: parseInt(e.target.value) || 45})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white mt-1" />
+            </div>
+            <div>
+              <label className="text-xs text-gray-400">Pack Size (number of cards)</label>
+              <select value={packForm.size} onChange={e => setPackForm({...packForm, size: parseInt(e.target.value)})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white mt-1">
+                <option value={50}>50 Cards</option>
+                <option value={100}>100 Cards</option>
+                <option value={150}>150 Cards</option>
+                <option value={200}>200 Cards</option>
+                <option value={250}>250 Cards</option>
+                <option value={300}>300 Cards</option>
+              </select>
             </div>
             <div>
               <label className="text-xs text-gray-400">Expires in</label>
@@ -289,6 +303,54 @@ export function AdminPacks() {
               <option value="galactic">Galactic</option>
             </select>
             <input type="number" value={cardForm.weight} onChange={e => setCardForm({...cardForm, weight: parseInt(e.target.value) || 100})} placeholder="Weight" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" />
+            <div>
+              <label className="text-xs text-gray-400">Extra ACT</label>
+              <select value={cardForm.extra_act} onChange={e => setCardForm({...cardForm, extra_act: parseInt(e.target.value)})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
+                <option value={0}>None</option>
+                <option value={5}>5 ACT</option>
+                <option value={10}>10 ACT</option>
+                <option value={15}>15 ACT</option>
+                <option value={30}>30 ACT</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400">Extra Account</label>
+              <select value={cardForm.extra_account} onChange={e => setCardForm({...cardForm, extra_account: e.target.value})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
+                <option value="">None</option>
+                <option value="gold_1w">Gold 1 week</option>
+                <option value="gold_2w">Gold 2 weeks</option>
+                <option value="gold_1m">Gold 1 month</option>
+                <option value="gold_2m">Gold 2 months</option>
+                <option value="gold_3m">Gold 3 months</option>
+                <option value="silver_1w">Silver 1 week</option>
+                <option value="silver_2w">Silver 2 weeks</option>
+                <option value="silver_1m">Silver 1 month</option>
+                <option value="silver_2m">Silver 2 months</option>
+                <option value="silver_3m">Silver 3 months</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400">Extra Promote</label>
+              <select value={cardForm.extra_promote} onChange={e => setCardForm({...cardForm, extra_promote: e.target.value})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
+                <option value="">None</option>
+                <option value="promote_2_6h">+2% for 6h</option>
+                <option value="promote_3_6h">+3% for 6h</option>
+                <option value="promote_5_12h">+5% for 12h</option>
+                <option value="promote_6_12h">+6% for 12h</option>
+                <option value="promote_7_24h">+7% for 24h</option>
+                <option value="promote_8_24h">+8% for 24h</option>
+                <option value="promote_9_30h">+9% for 30h</option>
+                <option value="promote_10_40h">+10% for 40h</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400">Extra Chance</label>
+              <select value={cardForm.extra_chance} onChange={e => setCardForm({...cardForm, extra_chance: parseInt(e.target.value)})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
+                <option value={0}>None</option>
+                <option value={1}>1 more chance</option>
+                <option value={2}>2 more chance</option>
+              </select>
+            </div>
             <div className="flex gap-2">
               <button onClick={() => setShowCardModal(false)} className="flex-1 py-2 bg-gray-700 text-white rounded-lg">Cancel</button>
               <button onClick={handleCreateCard} disabled={loading} className="flex-1 py-2 bg-purple-600 text-white rounded-lg font-bold">Create</button>
@@ -298,35 +360,14 @@ export function AdminPacks() {
       )}
 
       {/* Box modal */}
+      
+      {/* Box Modal */}
       {showBoxModal && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setShowBoxModal(false)}>
-          <div className="bg-gray-900 rounded-xl p-6 w-full max-w-md space-y-3 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-white">New Box</h3>
-            <input value={boxForm.name} onChange={e => setBoxForm({...boxForm, name: e.target.value})} placeholder="Box name" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" />
-            <select value={boxForm.rarity} onChange={e => setBoxForm({...boxForm, rarity: e.target.value})} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
-              <option value="common">Common</option>
-              <option value="rare">Rare</option>
-              <option value="epic">Epic</option>
-              <option value="galactic">Galactic</option>
-            </select>
-            <p className="text-xs text-gray-400">Select cards to put in box:</p>
-            <div className="max-h-48 overflow-y-auto grid grid-cols-3 gap-2">
-              {cards.map(card => (
-                <button key={card.id} onClick={() => {
-                  const exists = boxForm.cardIds.includes(card.id);
-                  setBoxForm({ ...boxForm, cardIds: exists ? boxForm.cardIds.filter(id => id !== card.id) : [...boxForm.cardIds, card.id] });
-                }} className={`p-2 rounded border text-xs ${boxForm.cardIds.includes(card.id) ? 'border-yellow-500 bg-yellow-600/30' : 'border-gray-700 bg-gray-800'}`}>
-                  {card.name}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setShowBoxModal(false)} className="flex-1 py-2 bg-gray-700 text-white rounded-lg">Cancel</button>
-              <button onClick={handleCreateBox} disabled={loading} className="flex-1 py-2 bg-yellow-600 text-white rounded-lg font-bold">Create</button>
-            </div>
-          </div>
+          <AdminBoxes onClose={() => setShowBoxModal(false)} onCreated={load} />
         </div>
       )}
+
     </div>
   );
 }

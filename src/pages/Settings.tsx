@@ -2,6 +2,7 @@ import { useAuth } from '../store/auth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '../components/Toast';
 import { useEffect, useState } from 'react';
+import { getPackRewards, usePackReward } from '../lib/api';
 import { updateFont } from '../lib/api';
 import { getAvailableFonts } from '../lib/fontsList';
 
@@ -11,7 +12,15 @@ export function Settings() {
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
   const [selectedFont, setSelectedFont] = useState(user?.font || 'default');
   const [showFontPicker, setShowFontPicker] = useState(false);
+  const [packRewards, setPackRewards] = useState<any[]>([]);
+  const [showRewards, setShowRewards] = useState(false);
   const availableFonts = getAvailableFonts(user?.tier || 'bronze');
+
+  useEffect(() => {
+    if (user) {
+      getPackRewards().then(r => setPackRewards(r || []));
+    }
+  }, [user]);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -45,6 +54,19 @@ export function Settings() {
       }
     }
     setShowFontPicker(false);
+  }
+
+  async function handleUseReward(id: number) {
+    const res = await usePackReward(id);
+    if (res.success) {
+      toast.success('Reward used! 🎉');
+      const updated = await getPackRewards();
+      setPackRewards(updated || []);
+      // Refresh user (tier/act may have changed)
+      window.location.reload();
+    } else {
+      toast.error(res.message || 'Failed');
+    }
   }
 
   function handleLogout() {
@@ -87,6 +109,17 @@ export function Settings() {
           </button>
         )}
 
+        {/* Pack Rewards Section */}
+        {packRewards.length > 0 && (
+          <button onClick={() => setShowRewards(true)} className="w-full card p-4 flex items-center justify-between hover:bg-surface-raised transition cursor-pointer">
+            <div className="text-left">
+              <p className="font-bold text-ink-primary">Pack Rewards</p>
+              <p className="text-sm text-ink-secondary">{packRewards.length} reward(s) available</p>
+            </div>
+            <span className="text-2xl">🎁</span>
+          </button>
+        )}
+
         <button onClick={handleLogout} className="w-full card p-4 flex items-center justify-between text-danger border border-danger/20 hover:bg-danger/10 transition cursor-pointer">
           <p className="font-bold">Log Out</p>
           <span className="text-xl">🚪</span>
@@ -117,6 +150,34 @@ export function Settings() {
                 >
                   <p className={`text-lg font-${font}`}>{font}</p>
                 </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pack Rewards Modal */}
+      {showRewards && (
+        <div className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4" onClick={() => setShowRewards(false)}>
+          <div className="bg-surface-card w-full max-w-sm max-h-[80vh] rounded-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center p-4 border-b border-white/10">
+              <h3 className="font-bold">Pack Rewards</h3>
+              <button onClick={() => setShowRewards(false)} className="text-ink-tertiary text-xl">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {packRewards.map(r => (
+                <div key={r.id} className="flex items-center justify-between p-3 bg-surface-raised rounded-lg">
+                  <div className="text-xs">
+                    <span className="font-bold capitalize">{r.reward_type}</span>
+                    <span className="text-ink-tertiary ml-1">{r.reward_value}</span>
+                  </div>
+                  <button
+                    onClick={() => handleUseReward(r.id)}
+                    className="px-3 py-1 rounded-lg bg-brand-500 text-black font-bold text-xs"
+                  >
+                    Use
+                  </button>
+                </div>
               ))}
             </div>
           </div>

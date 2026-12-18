@@ -31,6 +31,8 @@ export function Collection() {
   const [stats, setStats] = useState<any>({ total: 0, common: 0, rare: 0, epic: 0, galactic: 0 });
   const [loading, setLoading] = useState(true);
   const [selectedCard, setSelectedCard] = useState<any>(null);
+  const [filterRarity, setFilterRarity] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   async function load() {
     setLoading(true);
@@ -48,6 +50,12 @@ export function Collection() {
   useEffect(() => { load(); }, []);
 
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
+
+  const filteredCards = cards.filter(c => {
+    if (filterRarity !== 'all' && c.rarity !== filterRarity) return false;
+    if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
 
   return (
     <div className="px-4 py-6 max-w-lg mx-auto pb-24 min-h-screen">
@@ -82,6 +90,30 @@ export function Collection() {
         </div>
       </div>
 
+      {/* Search & Filter */}
+      <div className="mb-4 space-y-2">
+        <input
+          type="text"
+          placeholder="Search cards..."
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="w-full input-base text-sm"
+        />
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {['all', 'common', 'rare', 'epic', 'galactic'].map(r => (
+            <button
+              key={r}
+              onClick={() => setFilterRarity(r)}
+              className={`px-3 py-1 rounded-full text-xs capitalize whitespace-nowrap ${
+                filterRarity === r ? 'bg-brand-500 text-black font-bold' : 'bg-surface-raised text-ink-tertiary'
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Cards Grid */}
       {cards.length === 0 ? (
         <div className="text-center text-ink-tertiary mt-20">
@@ -90,7 +122,7 @@ export function Collection() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {cards.map(card => (
+          {filteredCards.map(card => (
             <div
               key={card.id}
               onClick={() => setSelectedCard(card)}

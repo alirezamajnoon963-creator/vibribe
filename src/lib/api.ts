@@ -357,3 +357,21 @@ export async function updateFont(userId: number, font: string): Promise<any> {
     return await res.json();
   } catch { return { success: false }; }
 }
+
+export async function getPackRewards(): Promise<any[]> {
+  try {
+    const res = await fetch(`${API_URL}/user/pack-rewards`, { headers: getAuthHeaders() });
+    const data = await res.json();
+    return data.success ? data.rewards : [];
+  } catch { return []; }
+}
+
+export async function usePackReward(id: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/user/pack-rewards/${id}/use`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
