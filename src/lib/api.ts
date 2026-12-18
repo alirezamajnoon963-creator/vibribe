@@ -375,3 +375,13 @@ export async function usePackReward(id: number): Promise<any> {
     return await res.json();
   } catch { return { success: false }; }
 }
+
+export async function toggleCardFavorite(cardId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/user/cards/${cardId}/favorite`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}

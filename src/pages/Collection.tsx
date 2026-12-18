@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toggleCardFavorite } from '../lib/api';
 
 const API_URL = `http://${window.location.hostname}:5000/api`;
 
@@ -33,6 +34,17 @@ export function Collection() {
   const [selectedCard, setSelectedCard] = useState<any>(null);
   const [filterRarity, setFilterRarity] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [sortBy, setSortBy] = useState<'date' | 'rarity' | 'name'>('date');
+
+  async function handleFavorite(cardId: number, e: React.MouseEvent) {
+    e.stopPropagation();
+    const res = await toggleCardFavorite(cardId);
+    if (res.success) {
+      setCards(prev => prev.map(c => c.id === cardId ? { ...c, is_favorite: res.is_favorite } : c));
+      load();
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -53,8 +65,16 @@ export function Collection() {
 
   const filteredCards = cards.filter(c => {
     if (filterRarity !== 'all' && c.rarity !== filterRarity) return false;
+    if (showFavorites && !c.is_favorite) return false;
     if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
+  }).sort((a, b) => {
+    if (sortBy === 'rarity') {
+      const order = { galactic: 0, epic: 1, rare: 2, common: 3 };
+      return (order[a.rarity as keyof typeof order] || 3) - (order[b.rarity as keyof typeof order] || 3);
+    }
+    if (sortBy === 'name') return a.name.localeCompare(b.name);
+    return new Date(b.obtained_at).getTime() - new Date(a.obtained_at).getTime();
   });
 
   return (
@@ -99,7 +119,7 @@ export function Collection() {
           onChange={e => setSearchQuery(e.target.value)}
           className="w-full input-base text-sm"
         />
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1 items-center">
           {['all', 'common', 'rare', 'epic', 'galactic'].map(r => (
             <button
               key={r}
@@ -111,6 +131,23 @@ export function Collection() {
               {r}
             </button>
           ))}
+          <button
+            onClick={() => setShowFavorites(!showFavorites)}
+            className={`px-3 py-1 rounded-full text-xs whitespace-nowrap ${
+              showFavorites ? 'bg-yellow-500 text-black font-bold' : 'bg-surface-raised text-ink-tertiary'
+            }`}
+          >
+            ⭐ Favorites
+          </button>
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value as any)}
+            className="px-3 py-1 rounded-full text-xs bg-surface-raised text-ink-tertiary border border-white/10"
+          >
+            <option value="date">Newest</option>
+            <option value="rarity">Rarity</option>
+            <option value="name">Name</option>
+          </select>
         </div>
       </div>
 
@@ -135,6 +172,12 @@ export function Collection() {
               )}
               <p className="text-white font-bold text-sm mt-2 truncate">{card.name}</p>
               <p className="text-white/70 text-[10px] capitalize">{card.rarity}</p>
+              <button
+                onClick={(e) => handleFavorite(card.id, e)}
+                className="absolute top-2 right-2 text-lg"
+              >
+                {card.is_favorite ? '⭐' : '☆'}
+              </button>
             </div>
           ))}
         </div>
