@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getUserByUsername, getMessages, sendMessage } from '../lib/api';
+import { getUserByUsername, getMessages, sendMessage, editMessage, deleteMessageHard } from '../lib/api';
 import { Avatar } from '../components/Avatar';
 import { useFont } from '../hooks/useFont';
 import { isUserOnline } from '../lib/timeUtils';
@@ -18,6 +18,8 @@ export function ChatRoom() {
   const [partner, setPartner] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState('');
+  const [editingMessage, setEditingMessage] = useState<any>(null);
+  const [editText, setEditText] = useState('');
   const [showAttach, setShowAttach] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
@@ -133,6 +135,27 @@ export function ChatRoom() {
     };
   }
 
+  async function handleEditMessage(m: any) {
+    setEditingMessage(m);
+    setEditText(m.content);
+  }
+
+  async function handleSaveEdit() {
+    if (!editingMessage) return;
+    const res = await editMessage(editingMessage.id, editText);
+    if (res.success) {
+      setEditingMessage(null);
+      setEditText('');
+      loadData();
+    }
+  }
+
+  async function handleDeleteMessage(id: number) {
+    if (!confirm('Delete this message?')) return;
+    const res = await deleteMessageHard(id);
+    if (res.success) loadData();
+  }
+
   if (!partner || !user) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
 
   return (
@@ -157,7 +180,13 @@ export function ChatRoom() {
         {messages.map((m) => {
           const isMine = m.sender_id === user.id;
           return (
-            <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+            <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} group relative`}>
+              {isMine && (
+                <div className="absolute -top-3 right-0 opacity-0 group-hover:opacity-100 transition flex gap-1 z-10">
+                  <button onClick={() => handleEditMessage(m)} className="text-xs bg-black/70 rounded px-1 py-0.5" title="Edit">✏️</button>
+                  <button onClick={() => handleDeleteMessage(m.id)} className="text-xs bg-black/70 rounded px-1 py-0.5" title="Delete">🗑</button>
+                </div>
+              )}
               <div className={`${fontClass} max-w-[75%] p-3 rounded-2xl text-sm ${isMine ? 'bg-gradient-to-l from-brand-500 to-emerald-500 text-[#001A1B] rounded-br-sm shadow-glow' : 'bg-surface-raised border border-purple-500/30 text-white rounded-bl-sm'}`}>
                 {m.media_type === 'story' ? (
                   <div className="bg-black/30 border border-white/10 rounded-xl overflow-hidden max-w-[250px]" onClick={() => setFullscreenStory(m)}>
@@ -188,6 +217,7 @@ export function ChatRoom() {
                  m.media_type === 'file' ? <a href={m.media_url} download={m.file_name} className="underline text-blue-600">📁 {m.file_name}</a> :
                  m.media_type === 'location' ? <a href={m.media_url} target="_blank" className="underline text-blue-600">📍 View Location</a> :
                  m.content}
+                 {m.edited_at && <span className="text-[9px] opacity-60 ml-1">(edited)</span>}
               </div>
             </div>
           );
@@ -229,6 +259,25 @@ export function ChatRoom() {
             )}
             <div className="absolute bottom-8 left-4 right-4 text-white text-center bg-black/50 rounded-lg p-2">
               {fullscreenStory.content}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Message Modal */}
+      {editingMessage && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setEditingMessage(null)}>
+          <div className="bg-surface-card rounded-2xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+            <h3 className="font-bold text-white mb-4">Edit Message</h3>
+            <input
+              value={editText}
+              onChange={e => setEditText(e.target.value)}
+              className="input-base w-full mb-4"
+              autoFocus
+            />
+            <div className="flex gap-2">
+              <button onClick={() => setEditingMessage(null)} className="flex-1 py-2 bg-gray-700 text-white rounded-lg">Cancel</button>
+              <button onClick={handleSaveEdit} className="flex-1 py-2 bg-brand-500 text-black font-bold rounded-lg">Save</button>
             </div>
           </div>
         </div>

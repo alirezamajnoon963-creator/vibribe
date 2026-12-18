@@ -385,3 +385,24 @@ export async function toggleCardFavorite(cardId: number): Promise<any> {
     return await res.json();
   } catch { return { success: false }; }
 }
+
+export async function editMessage(messageId: number, content: string): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/messages/${messageId}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function deleteMessageHard(messageId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/messages/${messageId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}

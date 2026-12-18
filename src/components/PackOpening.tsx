@@ -42,7 +42,8 @@ export function PackOpening({ cards, rewards, onClose }: { cards: any[], rewards
   useEffect(() => {
     if (opening) return;
     if (revealed >= cards.length) return;
-    const t = setTimeout(() => setRevealed(r => r + 1), 700);
+    const delay = cards.length > 5 ? 300 : 700;
+    const t = setTimeout(() => setRevealed(r => r + 1), delay);
     return () => clearTimeout(t);
   }, [revealed, opening, cards.length]);
 
@@ -67,6 +68,11 @@ export function PackOpening({ cards, rewards, onClose }: { cards: any[], rewards
 
       {!opening && (
         <div className="w-full h-full flex flex-col items-center justify-center p-4 overflow-y-auto">
+          {revealed < cards.length && (
+            <div className="fixed top-6 left-6 bg-black/70 rounded-lg px-3 py-1">
+              <p className="text-white text-sm font-bold">Card {revealed} / {cards.length}</p>
+            </div>
+          )}
           <div className="flex flex-col items-center gap-6">
             {cards.map((card, idx) => {
               const cfg = RARITY_CONFIG[card.rarity as keyof typeof RARITY_CONFIG] || RARITY_CONFIG.common;
@@ -91,6 +97,19 @@ export function PackOpening({ cards, rewards, onClose }: { cards: any[], rewards
 
           {revealed >= cards.length && (
             <div className="mt-6 w-full max-w-md">
+              {/* Summary */}
+              <div className="bg-gray-900 border border-white/10 rounded-xl p-4 mb-4">
+                <p className="text-white font-bold text-sm mb-2">📊 Summary</p>
+                <div className="flex gap-3 text-xs">
+                  {(() => {
+                    const counts: any = {};
+                    cards.forEach(c => { counts[c.rarity] = (counts[c.rarity] || 0) + 1; });
+                    return Object.entries(counts).map(([rarity, count]) => (
+                      <span key={rarity} className="text-white/70 capitalize">{count} {rarity}</span>
+                    ));
+                  })()}
+                </div>
+              </div>
               {rewards && rewards.length > 0 && (
                 <div className="bg-gray-900 border border-yellow-500/30 rounded-xl p-4 mb-4">
                   <p className="text-yellow-400 font-bold text-sm mb-2">🎁 Extra Rewards</p>
