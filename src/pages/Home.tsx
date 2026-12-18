@@ -342,7 +342,10 @@ export function Home() {
                 </div>
                 <div>
                   <p className="font-bold text-sm text-white flex items-center gap-1">
-                    {post.displayName}
+                    <span className="flex items-center gap-1">
+                      {post.displayName}
+                      {post.is_promoted && <span className="text-[9px] bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-full font-bold">🚀</span>}
+                    </span>
                     {post.tier === 'gold' && <span className="text-[10px] bg-yellow-500 text-black px-1.5 py-0.5 rounded-full font-bold">PRO</span>}
                   </p>
                   <p className="text-xs text-ink-tertiary">@{post.username}</p>

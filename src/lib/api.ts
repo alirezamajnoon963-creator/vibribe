@@ -78,7 +78,7 @@ export async function updateProfile(userId: number, patch: any): Promise<any> {
 }
 
 export async function updateAvatar(userId: number, base64Image: string): Promise<any> { return updateProfile(userId, { avatarUrl: base64Image }); }
-export async function getPosts(): Promise<any[]> { try { const res = await fetch(`${API_URL}/posts`); const data = await res.json(); if (data.success) return data.posts.map((p: any) => ({ id: p.id, content: p.content, userId: p.user_id, username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url, tier: p.tier, last_seen: p.last_seen, equippedCard: p.equipped_card, equippedBackground: p.equipped_background, likes: p.likes || [], views: p.views, createdAt: new Date(p.created_at).getTime(), mediaUrl: p.media_url, poolAmount: 0 })); return []; } catch { return []; } }
+export async function getPosts(): Promise<any[]> { try { const res = await fetch(`${API_URL}/posts`); const data = await res.json(); if (data.success) return data.posts.map((p: any) => ({ id: p.id, content: p.content, userId: p.user_id, username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url, tier: p.tier, last_seen: p.last_seen, equippedCard: p.equipped_card, equippedBackground: p.equipped_background, likes: p.likes || [], views: p.views, createdAt: new Date(p.created_at).getTime(), mediaUrl: p.media_url, poolAmount: 0, is_promoted: p.is_promoted, promote_boost: p.promote_boost })); return []; } catch { return []; } }
 export async function createPost(input: any): Promise<any> {
   try {
     const res = await fetch(`${API_URL}/posts`, {
