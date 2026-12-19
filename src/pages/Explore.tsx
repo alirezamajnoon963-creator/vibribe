@@ -14,6 +14,7 @@ export function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [posts, setPosts] = useState<any[]>([]);
+  const [liveStreams, setLiveStreams] = useState<any[]>([]);
   const [channelVideos, setChannelVideos] = useState<any[]>([]);
   const [stories, setStories] = useState<any[]>([]);
   const storyFileRef = useRef<HTMLInputElement>(null);
@@ -27,6 +28,7 @@ export function Explore() {
     if (!user) return;
     try {
       const [fetchedPosts, fetchedStories, fetchedChannelVideos] = await Promise.all([getPosts(), getStories(), getExploreVideos()]);
+      fetch(`http://${window.location.hostname}:5000/api/live`).then(r => r.json()).then(d => { if (d.success) setLiveStreams(d.streams); }).catch(() => {});
       setPosts(fetchedPosts || []);
       setStories(fetchedStories || []);
       setChannelVideos(fetchedChannelVideos || []);
@@ -214,11 +216,48 @@ export function Explore() {
 
       {activeTab === 'stream' && (
         <div className="p-4 space-y-4">
-           <div className="flex flex-col items-center justify-center mt-20 text-ink-tertiary">
+          <button
+            onClick={() => window.location.href = '#/live/host'}
+            className="w-full py-3 bg-red-600 text-white font-bold rounded-xl"
+          >
+            🔴 Go Live
+          </button>
+
+          {liveStreams.length === 0 ? (
+            <div className="flex flex-col items-center justify-center mt-10 text-ink-tertiary">
               <span className="text-4xl mb-2 text-emerald-500">🔴</span>
-              <p className="text-white font-bold mb-2">Live Streams</p>
-              <p className="text-sm text-center">When streamers go live, their streams will appear here.</p>
+              <p className="text-white font-bold mb-2">No Live Streams</p>
+              <p className="text-sm text-center">Be the first to go live!</p>
             </div>
+          ) : (
+            <div className="space-y-3">
+              {liveStreams.map(stream => (
+                <div
+                  key={stream.id}
+                  onClick={() => window.location.href = `#/live/${stream.id}`}
+                  className="card p-4 flex items-center gap-3 cursor-pointer hover:bg-surface-raised"
+                >
+                  <div className="w-12 h-12 rounded-full overflow-hidden">
+                    {stream.avatar_url ? (
+                      <img src={stream.avatar_url} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gray-700 flex items-center justify-center text-white text-xl">
+                        {(stream.display_name || 'U').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-white text-sm truncate">{stream.title}</p>
+                    <p className="text-xs text-ink-tertiary">{stream.display_name}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-red-500 text-xs font-bold">🔴 LIVE</span>
+                    <p className="text-xs text-ink-tertiary mt-1">👁 {stream.viewer_count}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
