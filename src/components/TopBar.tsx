@@ -2,17 +2,25 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getNotifications } from '../lib/api';
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export function TopBar() {
   const { user } = useAuth();
 //  const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
+  const location = useLocation();
 
   useEffect(() => {
     if (user) {
       getNotifications(user.id).then(res => setUnread(res.unreadCount || 0)).catch(() => setUnread(0));
     }
-  }, [user]);
+    const interval = setInterval(() => {
+      if (user) {
+        getNotifications(user.id).then(res => setUnread(res.unreadCount || 0)).catch(() => setUnread(0));
+      }
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [user, location.pathname]);
 
   return (
     <header className="sticky top-0 z-40 backdrop-blur-xl bg-surface-base/80 border-b border-white/5">
