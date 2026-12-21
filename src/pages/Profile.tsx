@@ -17,6 +17,8 @@ export function Profile() {
   const { user: currentUser, setUser } = useAuth();
 
   const [profileUser, setProfileUser] = useState<any>(null);
+  const [isLive, setIsLive] = useState(false);
+  const [liveStreamId, setLiveStreamId] = useState<number | null>(null);
   const [stats, setStats] = useState({ followers: 0, following: 0 });
   const [following, setFollowing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -32,6 +34,17 @@ export function Profile() {
   const [savedStoriesData, setSavedStoriesData] = useState<any[]>([]);
 
   const isOwnProfile = !username || username === currentUser?.username;
+
+  async function checkLive(userId: number) {
+    try {
+      const res = await fetch(`http://${window.location.hostname}:5000/api/live/active/list`);
+      const data = await res.json();
+      if (data.success) {
+        const live = data.liveUsers.find((u: any) => u.host_id === userId);
+        if (live) { setIsLive(true); setLiveStreamId(live.stream_id); }
+      }
+    } catch {}
+  }
 
   async function loadData() {
     if (!currentUser) return nav('/login');
@@ -54,6 +67,7 @@ export function Profile() {
       setSavedStoriesData(await getSavedStories(currentUser.id));
     } else {
       const res = await getUserByUsername(username!);
+      if (res.success) checkLive(res.data.user.id);
       if (!res.success) { toast.error('User not found'); return nav('/'); }
       setProfileUser(res.data.user);
     }
@@ -150,6 +164,14 @@ export function Profile() {
         <div className="text-center w-full mb-4">
           <h2 className={`text-3xl font-bold flex items-center justify-center gap-2 ${nameFont} font-clash`}>
             {profileUser.displayName}
+            {isLive && (
+              <span
+                onClick={() => liveStreamId && nav(`/live/${liveStreamId}`)}
+                className="ml-2 text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-bold animate-pulse cursor-pointer"
+              >
+                🔴 LIVE
+              </span>
+            )}
             {(profileUser.tier === 'gold' || profileUser.tier === 'premium' || profileUser.tier === 'PRO') && (
               <span className="text-xs bg-gold-500 text-black px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.5)] font-clash tracking-widest">⭐ PRO</span>
             )}
@@ -267,7 +289,11 @@ export function Profile() {
                     {savedPostsData.map(post => (
                       <div key={post.id} className="aspect-square bg-surface-base rounded-lg overflow-hidden relative">
                         {post.mediaUrl ? (
-                          <img src={post.mediaUrl.startsWith('data:') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`} className="w-full h-full object-cover" />
+                          post.mediaUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                            <video src={post.mediaUrl.startsWith('http') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`} controls className="w-full h-full object-cover" />
+                          ) : (
+                            <img src={post.mediaUrl.startsWith('data:') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`} className="w-full h-full object-cover" />
+                          )
                         ) : (
                           <div className="w-full h-full p-2 text-xs text-gray-400 flex items-center justify-center text-center">{post.content}</div>
                         )}

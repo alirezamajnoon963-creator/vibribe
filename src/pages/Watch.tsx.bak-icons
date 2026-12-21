@@ -1,0 +1,186 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../store/auth';
+import { getPosts, getComments, addComment, toggleLikePost, trackView } from '../lib/api';
+import { Avatar } from '../components/Avatar';
+import { toast } from '../components/Toast';
+
+const API_URL = `http://${window.location.hostname}:5000/api`;
+
+export function Watch() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const { user } = useAuth();
+  const postId = parseInt(id || '0');
+
+  const [post, setPost] = useState<any>(null);
+  const [related, setRelated] = useState<any[]>([]);
+  const [comments, setComments] = useState<any[]>([]);
+  const [newComment, setNewComment] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [subscribed, setSubscribed] = useState(false);
+
+  async function load() {
+    if (!postId) return;
+    setLoading(true);
+    try {
+      const allPosts = await getPosts();
+      const found = allPosts.find((p: any) => p.id === postId);
+      if (found) {
+        setPost(found);
+        trackView(postId);
+        const c = await getComments(postId);
+        setComments(c || []);
+        // ویدیوهای مرتبط (همه‌ی ویدیوها به جز خودش)
+        setRelated(allPosts.filter((p: any) => p.id !== postId && p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i)).slice(0, 10));
+      }
+    } catch (e) { console.error(e); }
+    setLoading(false);
+  }
+
+  useEffect(() => { load(); }, [postId]);
+
+  async function handleLike() {
+    if (!user || !post) return;
+    await toggleLikePost(post.id, user.id);
+    load();
+  }
+
+  async function handleComment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newComment.trim() || !user || !post) return;
+    const res = await addComment(post.id, user, newComment);
+    if (res.success) {
+      setNewComment('');
+      const c = await getComments(post.id);
+      setComments(c || []);
+    }
+  }
+
+  function share() {
+    if (navigator.share) {
+      navigator.share({ title: post.content, url: window.location.href });
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link copied! 🔗');
+    }
+  }
+
+  if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
+  if (!post) return <div className="p-8 text-center text-ink-tertiary">Video not found</div>;
+
+  const isVideo = post.mediaUrl && post.mediaUrl.match(/\.(mp4|webm|ogg)$/i);
+
+  return (
+    <div className="min-h-screen bg-black text-white pb-20">
+      {/* Video Player */}
+      <div className="relative w-full aspect-video bg-black">
+        {isVideo ? (
+          <video
+            src={post.mediaUrl.startsWith('http') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`}
+            controls
+            autoPlay
+            playsInline
+            className="w-full h-full object-contain"
+          />
+        ) : post.mediaUrl ? (
+          <img src={post.mediaUrl} className="w-full h-full object-contain" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-6xl">🎬</div>
+        )}
+      </div>
+
+      {/* Title + Info */}
+      <div className="p-4 bg-white text-black">
+        <h1 className="text-lg font-bold leading-tight">{post.content || 'Untitled'}</h1>
+        <div className="flex items-center gap-2 text-xs text-gray-600 mt-2">
+          <span>{post.views || 0} views</span>
+          <span>·</span>
+          <span>{new Date(post.createdAt).toLocaleDateString()}</span>
+        </div>
+
+        {/* Channel + Actions */}
+        <div className="flex items-center justify-between mt-4 pb-4 border-b border-gray-200">
+          <div className="flex items-center gap-2">
+            <Link to={`/profile/${post.username}`}>
+              <Avatar src={post.avatarUrl} name={post.displayName} size="md" tier={post.tier} />
+            </Link>
+            <div>
+              <p className="font-bold text-sm">{post.displayName}</p>
+              <p className="text-xs text-gray-600">@{post.username}</p>
+            </div>
+            <button className={`ml-3 px-4 py-1.5 rounded-full text-sm font-bold ${subscribed ? 'bg-gray-200 text-black' : 'bg-black text-white'}`}>
+              {subscribed ? 'Subscribed' : 'Subscribe'}
+            </button>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
+          <button onClick={handleLike} className="flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
+            <span>{post.likes?.includes(user?.id) ? '❤️' : '🤍'}</span>
+            <span>{post.likes?.length || 0}</span>
+          </button>
+          <button onClick={handleLike} className="flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
+            <span>👎</span>
+          </button>
+          <button onClick={share} className="flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
+            <span>↗️</span>
+            <span>Share</span>
+          </button>
+          <button className="flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
+            <span>🔖</span>
+            <span>Save</span>
+          </button>
+        </div>
+
+        {/* Comments */}
+        <div className="mt-6">
+          <h3 className="font-bold text-lg mb-2">Comments {comments.length}</h3>
+          <form onSubmit={handleComment} className="flex gap-2 mb-4">
+            <Avatar src={user?.avatarUrl} name={user?.displayName} size="sm" />
+            <input
+              value={newComment}
+              onChange={e => setNewComment(e.target.value)}
+              placeholder="Add a comment..."
+              className="flex-1 bg-transparent border-b border-gray-300 py-1 text-sm focus:outline-none"
+            />
+            {newComment && <button type="submit" className="text-blue-600 font-bold text-sm">Send</button>}
+          </form>
+          <div className="space-y-4">
+            {comments.map(c => (
+              <div key={c.id} className="flex gap-2">
+                <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
+                <div className="flex-1">
+                  <p className="text-xs font-bold">{c.display_name} <span className="text-gray-500 font-normal">· {new Date(c.created_at).toLocaleDateString()}</span></p>
+                  <p className="text-sm mt-0.5">{c.content}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Related Videos */}
+      <div className="p-4 bg-black">
+        <h3 className="font-bold text-white mb-3">Up next</h3>
+        <div className="space-y-3">
+          {related.map(r => (
+            <div key={r.id} onClick={() => nav(`/watch/${r.id}`)} className="flex gap-2 cursor-pointer">
+              <div className="w-40 h-24 bg-gray-900 rounded-lg overflow-hidden shrink-0">
+                {r.mediaUrl && (
+                  <video src={r.mediaUrl.startsWith('http') ? r.mediaUrl : `http://${window.location.hostname}:5000${r.mediaUrl}`} className="w-full h-full object-cover" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-white line-clamp-2">{r.content || 'Untitled'}</p>
+                <p className="text-xs text-gray-400 mt-1">{r.displayName}</p>
+                <p className="text-xs text-gray-400">{r.views || 0} views</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

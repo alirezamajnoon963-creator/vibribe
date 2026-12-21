@@ -38,7 +38,12 @@ export function Home() {
     if (!user) return;
     try {
       const [fetchedPosts, fetchedStories] = await Promise.all([getPosts(), getStories()]);
-      setPosts(fetchedPosts || []);
+      // فیلتر کردن لایو از Home (فقط توی Explore > Long Videos)
+      const nonLivePosts = (fetchedPosts || []).filter((p: any) => {
+        if (p.categories && Array.isArray(p.categories) && p.categories.includes('Stream')) return false;
+        return true;
+      });
+      setPosts(nonLivePosts);
       const groupedStories = (fetchedStories || []).reduce((acc: any, story: any) => {
         const userId = story.user?.user_id || story.userId;
         if (!acc[userId]) acc[userId] = { user: story.user, stories: [story] };

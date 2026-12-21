@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store/auth';
 import { getPosts, toggleLikePost, getComments, addComment, trackView, getStories, createStory } from '../lib/api';
-import { getExploreVideos } from '../lib/channelsApi';
+import { getExploreVideos, getLongVideos } from '../lib/channelsApi';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
 
@@ -14,6 +14,8 @@ export function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [posts, setPosts] = useState<any[]>([]);
+  const [longVideos, setLongVideos] = useState<any[]>([]);
+  const [sortBy, setSortBy] = useState<'newest' | 'views' | 'likes'>('newest');
   const [liveStreams, setLiveStreams] = useState<any[]>([]);
   const [channelVideos, setChannelVideos] = useState<any[]>([]);
   const [stories, setStories] = useState<any[]>([]);
@@ -28,6 +30,8 @@ export function Explore() {
     if (!user) return;
     try {
       const [fetchedPosts, fetchedStories, fetchedChannelVideos] = await Promise.all([getPosts(), getStories(), getExploreVideos()]);
+      const fetchedLong = await getLongVideos({ sort: sortBy });
+      setLongVideos(fetchedLong);
       fetch(`http://${window.location.hostname}:5000/api/live`).then(r => r.json()).then(d => { if (d.success) setLiveStreams(d.streams); }).catch(() => {});
       setPosts(fetchedPosts || []);
       setStories(fetchedStories || []);
@@ -99,7 +103,10 @@ export function Explore() {
       channelId: v.channel_id
     }));
     
-    const filteredLongPosts = [...posts, ...mappedChannelVideos].filter(p => p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i) && (selectedCategory === 'All' || (p.categories && p.categories.includes(selectedCategory))));
+    const filteredLongPosts = longVideos.filter(v => {
+      if (searchQuery && !v.title?.toLowerCase().includes(searchQuery.toLowerCase()) && !v.channel_name?.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      return true;
+    });
   
   const shortPosts = posts.filter(p => p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i) && p.categories && (p.categories.includes('Highlights') || p.categories.includes('Tutorials') || p.categories.includes('Funny Moment')));
   const allShorts = [...shortPosts, ...stories];
@@ -150,35 +157,33 @@ export function Explore() {
             </div>
           ) : (
             filteredLongPosts.map(post => (
-              <div key={post.id} className="flex flex-col gap-2 bg-surface-card border border-white/5 rounded-xl p-2" onMouseEnter={() => trackView(post.id)}>
+              <div key={post.id} className="flex flex-col gap-2 bg-surface-card border border-white/5 rounded-xl p-2">
                 <div className="w-full aspect-video bg-black rounded-lg overflow-hidden shadow-sm border border-white/10">
-                  <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
+                  <div className="w-full h-full relative cursor-pointer" onClick={() => window.location.href = `#/watch/${post.id}`}>
+                  <video src={post.media_url?.startsWith("http") ? post.media_url : `http://${window.location.hostname}:5000${post.media_url}`} className="w-full h-full object-cover pointer-events-none" />
+                  <div className="absolute inset-0 flex items-start justify-center pt-20">
+                    <div className="w-16 h-16 rounded-full flex items-center justify-center shadow-2xl" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="white" viewBox="0 0 24 24" className="w-8 h-8 ml-1 drop-shadow-lg">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
                 </div>
                 <div className="flex gap-2 mt-1">
                   <div className={post.tier === 'gold' ? 'p-[2px] rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600' : ''}>
-                    <Avatar src={post.avatarUrl} name={post.displayName} size="md" />
+                    <Avatar src={post.channel_avatar} name={post.channel_name} size="md" tier={post.tier} />
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-bold text-white text-sm leading-tight">{post.content || 'Untitled Video'}</h3>
-                    <p className="text-xs text-ink-tertiary mt-1">{post.displayName}</p>
+                    <h3 className="font-bold text-white text-sm leading-tight">{post.title || post.content || 'Untitled Video'}</h3>
+                    <p className="text-xs text-ink-tertiary mt-1">{post.channel_name}</p>
                     <p className="text-xs text-ink-tertiary">👁️ {post.views || 0} views</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 text-ink-secondary mt-2 ml-14">
-                  {post.isChannelVideo ? (
-                    <>
-                      <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">❤️ {post.likes?.length || 0}</button>
-                      <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">💬 {post.comments_count || 0}</button>
-                      <button onClick={() => window.location.href = `#/channel/${post.channelId}`} className="flex items-center gap-1 hover:text-brand-400 transition text-sm">📢 Channel</button>
-                    </>
-                  ) : (
-                    <>
-                      <button onClick={() => handleLike(post.id)} className="flex items-center gap-1 hover:text-red-500 transition text-sm">{post.likes?.includes(user.id) ? '❤️' : '🤍'} {post.likes?.length || 0}</button>
-                      <button onClick={() => openComments(post)} className="flex items-center gap-1 hover:text-blue-400 transition text-sm">💬 {post.comments_count || 0}</button>
-                      <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Link copied! 🔗'); }} className="flex items-center gap-1 hover:text-green-400 transition text-sm">📤 Share</button>
-                    </>
-                  )}
-                  <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Link copied! 🔗'); }} className="flex items-center gap-1 hover:text-green-400 transition text-sm">📤 Share</button>
+                  <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">❤️ {post.likes?.length || 0}</button>
+                  <button disabled className="flex items-center gap-1 text-ink-tertiary text-sm">💬 {post.comments_count || 0}</button>
+                  <button onClick={() => window.location.href = `#/channel/${post.channel_id}`} className="flex items-center gap-1 hover:text-brand-400 transition text-sm">📢 Channel</button>
                 </div>
               </div>
             ))

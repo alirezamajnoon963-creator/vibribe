@@ -17,6 +17,8 @@ export function LiveView() {
   const [viewerCount, setViewerCount] = useState(0);
   const [ended, setEnded] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [likes, setLikes] = useState(0);
+  const [liked, setLiked] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaSourceRef = useRef<MediaSource | null>(null);
@@ -38,6 +40,7 @@ export function LiveView() {
     socket.on('live_viewer_count', ({ count }: any) => setViewerCount(count));
     socket.on('live_message', (msg: any) => setMessages(prev => [...prev, msg]));
     socket.on('live_ended', () => setEnded(true));
+    socket.on('live_like_update', ({ count }: any) => setLikes(count));
     socket.on('live_chunk', ({ chunk }: any) => {
       // chunk = base64
       try {
@@ -107,6 +110,21 @@ export function LiveView() {
     }
   }
 
+  async function handleLike() {
+    try {
+      const res = await fetch(`${API_URL}/live/${streamId}/like`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLiked(data.liked);
+        setLikes(data.count);
+        socket.emit('live_like', { streamId, userId: user?.id, liked: data.liked });
+      }
+    } catch (e) {}
+  }
+
   // 4. ارسال چت
   function sendMessage(e: React.FormEvent) {
     e.preventDefault();
@@ -152,6 +170,13 @@ export function LiveView() {
             <p className="text-white/70 text-xs">{stream.display_name}</p>
           </div>
         )}
+        <button
+          onClick={handleLike}
+          className="absolute bottom-4 right-4 bg-black/70 rounded-full w-12 h-12 flex flex-col items-center justify-center"
+        >
+          <span className="text-2xl">{liked ? '❤️' : '🤍'}</span>
+          <span className="text-white text-[10px]">{likes}</span>
+        </button>
       </div>
 
       {/* Chat */}

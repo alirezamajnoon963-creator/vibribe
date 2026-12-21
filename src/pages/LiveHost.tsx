@@ -19,6 +19,7 @@ export function LiveHost() {
   const [title, setTitle] = useState('');
   const [isLive, setIsLive] = useState(false);
   const [viewerCount, setViewerCount] = useState(0);
+  const [likes, setLikes] = useState(0);
   const [streamId, setStreamId] = useState<number | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState('');
@@ -73,6 +74,7 @@ export function LiveHost() {
 
       socket.on('live_viewer_count', ({ count }: any) => setViewerCount(count));
       socket.on('live_message', (msg: any) => setMessages(prev => [...prev, msg]));
+      socket.on('live_like_update', ({ count }: any) => setLikes(count));
 
       setIsLive(true);
       toast.success('Live started! 🎥');
@@ -150,8 +152,9 @@ export function LiveHost() {
           </div>
         )}
         {isLive && (
-          <div className="absolute top-4 right-4 bg-black/70 rounded-full px-3 py-1">
+          <div className="absolute top-4 right-4 bg-black/70 rounded-full px-3 py-1 flex items-center gap-3">
             <span className="text-white text-sm">👁 {viewerCount}</span>
+            <span className="text-red-400 text-sm">❤️ {likes}</span>
           </div>
         )}
         <button

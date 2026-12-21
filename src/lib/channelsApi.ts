@@ -370,3 +370,17 @@ export async function getChannelUserSettings(channelId: number) {
     return await res.json();
   } catch { return { success: false, settings: { is_pinned: false, is_muted: false } }; }
 }
+
+export async function getLongVideos(filters?: { category?: string, search?: string, sort?: string, period?: string }) {
+  try {
+    const params = new URLSearchParams();
+    if (filters?.category) params.append('category', filters.category);
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.sort) params.append('sort', filters.sort);
+    if (filters?.period) params.append('period', filters.period);
+    const url = `${API_URL}/videos/long${params.toString() ? '?' + params.toString() : ''}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data.success ? data.videos : [];
+  } catch { return []; }
+}
