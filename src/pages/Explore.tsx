@@ -16,6 +16,7 @@ export function Explore() {
   const [posts, setPosts] = useState<any[]>([]);
   const [longVideos, setLongVideos] = useState<any[]>([]);
   const [sortBy, setSortBy] = useState<'newest' | 'views' | 'likes'>('newest');
+  const [periodFilter, setPeriodFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
   const [liveStreams, setLiveStreams] = useState<any[]>([]);
   const [channelVideos, setChannelVideos] = useState<any[]>([]);
   const [stories, setStories] = useState<any[]>([]);
@@ -30,7 +31,7 @@ export function Explore() {
     if (!user) return;
     try {
       const [fetchedPosts, fetchedStories, fetchedChannelVideos] = await Promise.all([getPosts(), getStories(), getExploreVideos()]);
-      const fetchedLong = await getLongVideos({ sort: sortBy });
+      const fetchedLong = await getLongVideos({ sort: sortBy, period: periodFilter });
       setLongVideos(fetchedLong);
       fetch(`http://${window.location.hostname}:5000/api/live`).then(r => r.json()).then(d => { if (d.success) setLiveStreams(d.streams); }).catch(() => {});
       setPosts(fetchedPosts || []);
@@ -39,7 +40,7 @@ export function Explore() {
     } catch (e) { console.error(e); }
   }
 
-  useEffect(() => { loadData(); }, [user]);
+  useEffect(() => { loadData(); }, [user, sortBy, periodFilter]);
 
   async function handleStoryUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -130,6 +131,22 @@ export function Explore() {
 
         <div className="pb-3 flex gap-2">
           <input type="text" placeholder="Search..." className="input-base py-2 text-sm rounded-full w-full" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        {activeTab === 'long' && (
+          <>
+            <select value={sortBy} onChange={e => setSortBy(e.target.value as any)} className="bg-surface-raised text-white text-xs rounded-full px-3 py-1 border border-white/10">
+              <option value="newest">Newest</option>
+              <option value="views">Most Viewed</option>
+              <option value="likes">Most Liked</option>
+            </select>
+            <select value={periodFilter} onChange={e => setPeriodFilter(e.target.value as any)} className="bg-surface-raised text-white text-xs rounded-full px-3 py-1 border border-white/10">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="year">This Year</option>
+            </select>
+          </>
+        )}
           {activeTab === 'shorts' && (
             <>
               <button onClick={() => storyFileRef.current?.click()} className="bg-brand-500 text-black w-10 h-10 rounded-full flex items-center justify-center text-2xl font-bold shrink-0">+</button>
