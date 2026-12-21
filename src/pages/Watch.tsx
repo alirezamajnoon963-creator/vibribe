@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getPosts, getComments, addComment, toggleLikePost, trackView } from '../lib/api';
+import { toggleSubscribe, getChannelUserSettings, getLongVideos } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
 
@@ -24,21 +25,42 @@ export function Watch() {
     if (!postId) return;
     setLoading(true);
     try {
-      const allPosts = await getPosts();
-      const found = allPosts.find((p: any) => p.id === postId);
+      // اول از getLongVideos (ویدیوهای کانال)
+      const longVideos = await getLongVideos();
+      let found = longVideos.find((v: any) => v.id === postId);
+      
+      // اگه پیدا نشد، از getPosts (ویدیوهای معمولی)
+      if (!found) {
+        const allPosts = await getPosts();
+        found = allPosts.find((p: any) => p.id === postId);
+      }
+
       if (found) {
         setPost(found);
         trackView(postId);
         const c = await getComments(postId);
         setComments(c || []);
-        // ویدیوهای مرتبط (همه‌ی ویدیوها به جز خودش)
-        setRelated(allPosts.filter((p: any) => p.id !== postId && p.mediaUrl && p.mediaUrl.match(/\.(mp4|webm|ogg)$/i)).slice(0, 10));
+        // ویدیوهای مرتبط
+        setRelated(longVideos.filter((v: any) => v.id !== postId).slice(0, 10));
       }
     } catch (e) { console.error(e); }
     setLoading(false);
   }
 
   useEffect(() => { load(); }, [postId]);
+
+  useEffect(() => {
+    if (post?.channel_id && user) {
+      getChannelUserSettings(post.channel_id).then((res: any) => {
+        if (res.success) {
+          // چک کن که role هست یا نه (member/owner/admin)
+          if (res.role === 'member' || res.role === 'admin' || res.role === 'owner') {
+            setSubscribed(true);
+          }
+        }
+      }).catch(() => {});
+    }
+  }, [post, user]);
 
   async function handleLike() {
     if (!user || !post) return;
@@ -57,6 +79,17 @@ export function Watch() {
     }
   }
 
+  async function handleSubscribe() {
+    if (!post?.channel_id || !user) return;
+    const res = await toggleSubscribe(post.channel_id);
+    if (res.success) {
+      setSubscribed(res.subscribed);
+      toast.success(res.subscribed ? 'Subscribed! 🔔' : 'Unsubscribed');
+    } else {
+      toast.error(res.message || 'Failed');
+    }
+  }
+
   function share() {
     if (navigator.share) {
       navigator.share({ title: post.content, url: window.location.href });
@@ -69,7 +102,8 @@ export function Watch() {
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
   if (!post) return <div className="p-8 text-center text-ink-tertiary">Video not found</div>;
 
-  const isVideo = post.mediaUrl && post.mediaUrl.match(/\.(mp4|webm|ogg)$/i);
+  const mediaUrl = post.media_url || post.mediaUrl;
+  const isVideo = mediaUrl && mediaUrl.match(/\.(mp4|webm|ogg)$/i);
 
   return (
     <div className="min-h-screen bg-black text-white pb-20">
@@ -83,14 +117,14 @@ export function Watch() {
         </button>
         {isVideo ? (
           <video
-            src={post.mediaUrl.startsWith('http') ? post.mediaUrl : `http://${window.location.hostname}:5000${post.mediaUrl}`}
+            src={mediaUrl?.startsWith('http') ? mediaUrl : `http://${window.location.hostname}:5000${mediaUrl}`}
             controls
             autoPlay
             playsInline
             className="w-full h-full object-contain"
           />
         ) : post.mediaUrl ? (
-          <img src={post.mediaUrl} className="w-full h-full object-contain" />
+          <img src={mediaUrl} className="w-full h-full object-contain" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-6xl">🎬</div>
         )}
@@ -98,7 +132,7 @@ export function Watch() {
 
       {/* Title + Info */}
       <div className="p-4 bg-white text-black">
-        <h1 className="text-lg font-bold leading-tight">{post.content || 'Untitled'}</h1>
+        <h1 className="text-lg font-bold leading-tight">{post.title || post.content || 'Untitled'}</h1>
         <div className="flex items-center gap-2 text-xs text-gray-600 mt-2">
           <span>{post.views || 0} views</span>
           <span>·</span>
@@ -109,13 +143,13 @@ export function Watch() {
         <div className="flex items-center justify-between mt-4 pb-4 border-b border-gray-200">
           <div className="flex items-center gap-2">
             <Link to={`/profile/${post.username}`}>
-              <Avatar src={post.avatarUrl} name={post.displayName} size="md" tier={post.tier} />
+              <Avatar src={post.avatarUrl} name={post.channel_name || post.displayName} size="md" tier={post.tier} />
             </Link>
             <div>
-              <p className="font-bold text-sm">{post.displayName}</p>
-              <p className="text-xs text-gray-600">@{post.username}</p>
+              <p className="font-bold text-sm">{post.channel_name || post.displayName}</p>
+              <p className="text-xs text-gray-600">@{post.username || post.channel_name}</p>
             </div>
-            <button className={`ml-3 px-4 py-1.5 rounded-full text-sm font-bold ${subscribed ? 'bg-gray-200 text-black' : 'bg-black text-white'}`}>
+            <button onClick={handleSubscribe} className={`ml-3 px-4 py-1.5 rounded-full text-sm font-bold ${subscribed ? 'bg-gray-200 text-black' : 'bg-black text-white'}`}>
               {subscribed ? 'Subscribed' : 'Subscribe'}
             </button>
           </div>
