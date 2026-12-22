@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { toast } from '../components/Toast';
-import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories, getSavedVideos } from '../lib/api';
+import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories, getSavedVideos, getWatchHistory } from '../lib/api';
 import { useAuth } from '../store/auth';
 import { Avatar } from '../components/Avatar';
 import { useFont } from '../hooks/useFont';
@@ -25,6 +25,7 @@ export function Profile() {
   const [showThemes, setShowThemes] = useState(false);
   const [showCollection, setShowCollection] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [form, setForm] = useState({ displayName: '', bio: '' });
   const [saving, setSaving] = useState(false);
   
@@ -33,6 +34,7 @@ export function Profile() {
   const [savedPostsData, setSavedPostsData] = useState<any[]>([]);
   const [savedStoriesData, setSavedStoriesData] = useState<any[]>([]);
   const [savedVideosData, setSavedVideosData] = useState<any[]>([]);
+  const [historyData, setHistoryData] = useState<any[]>([]);
 
   const isOwnProfile = !username || username === currentUser?.username;
 
@@ -67,6 +69,7 @@ export function Profile() {
       setSavedPostsData(allPosts.filter(p => savedPostIds.includes(p.id)));
       setSavedStoriesData(await getSavedStories(currentUser.id));
       setSavedVideosData(await getSavedVideos());
+      setHistoryData(await getWatchHistory());
     } else {
       const res = await getUserByUsername(username!);
       if (res.success) checkLive(res.data.user.id);
@@ -137,14 +140,14 @@ export function Profile() {
   const nameFont = profileUser.activeTheme === 'theme_gold' ? 'font-luxury text-yellow-500' : profileUser.activeTheme === 'theme_neon' ? 'font-cyber text-neon-pink' : 'font-sans';
   
   // افکت ملایم برای پروفایل موقع باز شدن مودال‌ها
-  const blurEffect = (showCollection || showSaved) ? 'opacity-30 blur-[2px] pointer-events-none scale-[0.98]' : '';
+  const blurEffect = (showCollection || showSaved || showHistory) ? 'opacity-30 blur-[2px] pointer-events-none scale-[0.98]' : '';
 
   return (
     <div className="max-w-md mx-auto min-h-screen relative overflow-hidden pb-10">
       <div className={`h-40 w-full absolute top-0 left-0 rounded-b-3xl transition-all duration-500 ${bgClass}`}></div>
 
       <div className={`relative px-6 pt-16 flex flex-col items-center transition-all duration-500 ${blurEffect}`}>
-        {isOwnProfile && !showCollection && !showSaved && (
+        {isOwnProfile && !showCollection && !showSaved && !showHistory && (
           <div className="w-full mb-6">
             <Link to="/search" className="flex items-center justify-center gap-3 w-full bg-surface-raised border border-white/5 rounded-2xl p-3 hover:border-brand-500/50 transition group shadow-lg">
               <span className="text-xl text-ink-tertiary group-hover:text-brand-400 transition">🔍</span>
@@ -190,6 +193,7 @@ export function Profile() {
               <button onClick={() => setShowThemes(true)} className="w-12 h-12 flex items-center justify-center text-xl bg-surface-raised border border-white/10 rounded-2xl hover:text-brand-400 shadow-lg">🎨</button>
               <button onClick={() => setShowCollection(true)} className="w-12 h-12 flex items-center justify-center text-xl bg-surface-raised border border-white/10 rounded-2xl hover:text-brand-400 shadow-lg">🎒</button>
               <button onClick={() => setShowSaved(true)} className="w-12 h-12 flex items-center justify-center text-xl bg-surface-raised border border-white/10 rounded-2xl hover:text-brand-400 shadow-lg">🔖</button>
+              <button onClick={() => setShowHistory(true)} className="w-12 h-12 flex items-center justify-center text-xl bg-surface-raised border border-white/10 rounded-2xl hover:text-brand-400 shadow-lg font-bold">H</button>
             </div>
           </div>
         ) : (
@@ -339,6 +343,40 @@ export function Profile() {
                   </div>
                 ) : <p className="text-xs text-gray-500">No saved videos yet.</p>}
               </div>
+
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* History Modal */}
+      {showHistory && isOwnProfile && (
+        <div className="fixed inset-0 z-50 flex flex-col p-4 pt-24 animate-in slide-in-from-bottom-10 fade-in duration-300">
+          <div className="max-w-md w-full mx-auto flex flex-col h-full bg-surface-card/95 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl overflow-hidden">
+            <div className="flex justify-between items-center mb-6 shrink-0">
+              <h2 className="text-xl font-bold text-white font-clash tracking-wide">🅷 Watch History</h2>
+              <button onClick={() => setShowHistory(false)} className="text-white bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl text-sm transition">Close</button>
+            </div>
+            <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+              {historyData.length > 0 ? (
+                <div className="space-y-3">
+                  {historyData.map(video => (
+                    <div key={video.id} className="flex gap-2 cursor-pointer bg-surface-base rounded-lg overflow-hidden p-2" onClick={() => window.location.href = `#/watch/${video.id}`}>
+                      <div className="w-32 h-20 bg-black rounded-lg overflow-hidden shrink-0">
+                        <video src={video.media_url?.startsWith('http') ? video.media_url : `http://${window.location.hostname}:5000${video.media_url}`} className="w-full h-full object-cover" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white text-sm font-bold truncate">{video.title || video.content}</p>
+                        <p className="text-xs text-gray-400 mt-1">{video.channel_name || video.display_name}</p>
+                        <p className="text-xs text-gray-500 mt-1">{new Date(video.watched_at).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 text-center mt-10">No watch history yet.</p>
+              )}
             </div>
           </div>
         </div>

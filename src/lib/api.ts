@@ -472,3 +472,23 @@ export async function getSavedVideos(): Promise<any[]> {
     return data.success ? data.videos : [];
   } catch { return []; }
 }
+
+export async function addToWatchHistory(videoId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/videos/${videoId}/watch`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getWatchHistory(): Promise<any[]> {
+  try {
+    const res = await fetch(`${API_URL}/videos/history/list`, {
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    return data.success ? data.videos : [];
+  } catch { return []; }
+}

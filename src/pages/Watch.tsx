@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved } from '../lib/api';
+import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory } from '../lib/api';
 import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
@@ -67,8 +67,11 @@ export function Watch() {
 
   // یه بار trackView (جدا از load)
   useEffect(() => {
-    if (postId) trackView(postId);
-  }, [postId]);
+    if (postId) {
+      trackView(postId);
+      if (user) addToWatchHistory(postId);
+    }
+  }, [postId, user]);
 
   useEffect(() => {
     if (post?.channel_id && user) {
