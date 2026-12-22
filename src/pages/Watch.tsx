@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory } from '../lib/api';
@@ -26,6 +26,9 @@ export function Watch() {
   const [subscribed, setSubscribed] = useState(false);
   const [disliked, setDisliked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
 
   async function load() {
@@ -85,6 +88,14 @@ export function Watch() {
       }).catch(() => {});
     }
   }, [post, user]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate, post]);
+
+  const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   async function handleDislike() {
     if (!user || !post) return;
@@ -210,8 +221,32 @@ export function Watch() {
         >
           ←
         </button>
+
+        {/* Speed Button */}
+        <div className="absolute top-4 right-4 z-10">
+          <button
+            onClick={() => setShowSpeedMenu(!showSpeedMenu)}
+            className="bg-black/60 backdrop-blur-sm rounded-full px-3 h-10 flex items-center justify-center text-white text-sm font-bold"
+          >
+            {playbackRate}x
+          </button>
+          {showSpeedMenu && (
+            <div className="mt-1 bg-black/90 backdrop-blur-sm rounded-xl p-1 min-w-[80px]">
+              {speeds.map(s => (
+                <button
+                  key={s}
+                  onClick={() => { setPlaybackRate(s); setShowSpeedMenu(false); }}
+                  className={`w-full px-3 py-1.5 text-sm text-left rounded-lg ${playbackRate === s ? 'bg-brand-500 text-black font-bold' : 'text-white hover:bg-white/10'}`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {isVideo ? (
           <video
+            ref={videoRef}
             src={mediaUrl?.startsWith('http') ? mediaUrl : `http://${window.location.hostname}:5000${mediaUrl}`}
             controls
             autoPlay
