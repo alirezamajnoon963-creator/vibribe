@@ -114,12 +114,12 @@ export async function toggleLike(postId: number, userId: number): Promise<any> {
 
 export async function trackView(postId: number): Promise<any> { try { await fetch(`${API_URL}/posts/${postId}/view`, { method: 'POST' }); return { success: true }; } catch { return { success: false }; } }
 export async function getComments(postId: number): Promise<any[]> { try { const res = await fetch(`${API_URL}/comments/${postId}`); const data = await res.json(); if (data.success) return data.comments.map((c: any) => ({ id: c.id, postId: c.post_id, userId: c.user_id, username: c.username, displayName: c.display_name, avatarUrl: c.avatar_url, content: c.content, createdAt: new Date(c.created_at).getTime() })); return []; } catch { return []; } }
-export async function addComment(postId: number, user: any, content: string): Promise<any> {
+export async function addComment(postId: number, user: any, content: string, parentId?: number): Promise<any> {
   try {
     const res = await fetch(`${API_URL}/comments`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ postId, userId: user.id, content })
+      body: JSON.stringify({ postId, userId: user.id, content, parentId })
     });
     const data = await res.json();
     return { success: data.success };
@@ -405,4 +405,22 @@ export async function deleteMessageHard(messageId: number): Promise<any> {
     });
     return await res.json();
   } catch { return { success: false }; }
+}
+
+export async function toggleLikeComment(commentId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/comments/${commentId}/like`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getCommentReplies(commentId: number): Promise<any[]> {
+  try {
+    const res = await fetch(`${API_URL}/comments/${commentId}/replies`);
+    const data = await res.json();
+    return data.success ? data.replies : [];
+  } catch { return []; }
 }

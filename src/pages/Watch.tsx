@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getPosts, getComments, addComment, toggleLikePost, trackView } from '../lib/api';
-import { toggleSubscribe, getChannelUserSettings, getLongVideos } from '../lib/channelsApi';
+import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies } from '../lib/api';
+import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
 
@@ -18,6 +18,10 @@ export function Watch() {
   const [related, setRelated] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState('');
+  const [replyingTo, setReplyingTo] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [replies, setReplies] = useState<{ [key: number]: any[] }>({});
+  const [openReplies, setOpenReplies] = useState<{ [key: number]: boolean }>({});
   const [loading, setLoading] = useState(true);
   const [subscribed, setSubscribed] = useState(false);
 
@@ -37,8 +41,13 @@ export function Watch() {
 
       if (found) {
         setPost(found);
-        trackView(postId);
-        const c = await getComments(postId);
+        // برای کانال از getPostComments، برای معمولی از getComments
+        let c;
+        if (found.channel_id) {
+          c = await getPostComments(found.channel_id, postId);
+        } else {
+          c = await getComments(postId);
+        }
         setComments(c || []);
         // ویدیوهای مرتبط
         setRelated(longVideos.filter((v: any) => v.id !== postId).slice(0, 10));
@@ -48,6 +57,11 @@ export function Watch() {
   }
 
   useEffect(() => { load(); }, [postId]);
+
+  // یه بار trackView (جدا از load)
+  useEffect(() => {
+    if (postId) trackView(postId);
+  }, [postId]);
 
   useEffect(() => {
     if (post?.channel_id && user) {
@@ -64,17 +78,27 @@ export function Watch() {
 
   async function handleLike() {
     if (!user || !post) return;
-    await toggleLikePost(post.id, user.id);
+    if (post.channel_id) {
+      // ویدیوی کانال
+      await likeChannelPost(post.channel_id, post.id);
+    } else {
+      // ویدیوی معمولی
+      await toggleLikePost(post.id, user.id);
+    }
     load();
   }
 
   async function handleComment(e: React.FormEvent) {
     e.preventDefault();
     if (!newComment.trim() || !user || !post) return;
-    const res = await addComment(post.id, user, newComment);
+    const res = post.channel_id
+      ? await addPostComment(post.channel_id, post.id, newComment)
+      : await addComment(post.id, user, newComment);
     if (res.success) {
       setNewComment('');
-      const c = await getComments(post.id);
+      const c = post.channel_id
+        ? await getPostComments(post.channel_id, post.id)
+        : await getComments(post.id);
       setComments(c || []);
     }
   }
@@ -87,6 +111,44 @@ export function Watch() {
       toast.success(res.subscribed ? 'Subscribed! 🔔' : 'Unsubscribed');
     } else {
       toast.error(res.message || 'Failed');
+    }
+  }
+
+  async function handleLikeComment(commentId: number) {
+    if (!user) return;
+    const res = await toggleLikeComment(commentId);
+    if (res.success) {
+      const c = await getComments(postId);
+      setComments(c || []);
+    }
+  }
+
+  async function toggleReplies(commentId: number) {
+    const isOpen = openReplies[commentId];
+    if (isOpen) {
+      setOpenReplies(prev => ({ ...prev, [commentId]: false }));
+    } else {
+      if (!replies[commentId]) await loadReplies(commentId);
+      setOpenReplies(prev => ({ ...prev, [commentId]: true }));
+    }
+  }
+
+  async function loadReplies(commentId: number) {
+    const r = post?.channel_id
+      ? await getChannelCommentReplies(post.channel_id, post.id, commentId)
+      : await getCommentReplies(commentId);
+    setReplies(prev => ({ ...prev, [commentId]: r }));
+  }
+
+  async function handleReply(commentId: number) {
+    if (!replyText.trim() || !user || !post) return;
+    const res = post.channel_id
+      ? await addPostComment(post.channel_id, post.id, replyText, commentId)
+      : await addComment(post.id, user, replyText, commentId);
+    if (res.success) {
+      setReplyText('');
+      setReplyingTo(null);
+      loadReplies(commentId);
     }
   }
 
@@ -136,7 +198,7 @@ export function Watch() {
         <div className="flex items-center gap-2 text-xs text-gray-600 mt-2">
           <span>{post.views || 0} views</span>
           <span>·</span>
-          <span>{new Date(post.createdAt).toLocaleDateString()}</span>
+          <span>{new Date(post.created_at || post.createdAt || Date.now()).toLocaleDateString()}</span>
         </div>
 
         {/* Channel + Actions */}
@@ -197,12 +259,46 @@ export function Watch() {
           </form>
           <div className="space-y-4">
             {comments.map(c => (
-              <div key={c.id} className="flex gap-2">
-                <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
-                <div className="flex-1">
-                  <p className="text-xs font-bold">{c.display_name} <span className="text-gray-500 font-normal">· {new Date(c.created_at).toLocaleDateString()}</span></p>
-                  <p className="text-sm mt-0.5">{c.content}</p>
+              <div key={c.id} className="space-y-2">
+                <div className="flex gap-2">
+                  <Avatar src={c.avatar_url} name={c.display_name} size="sm" />
+                  <div className="flex-1">
+                    <p className="text-xs font-bold">{c.display_name} <span className="text-gray-500 font-normal">· {new Date(c.created_at || c.createdAt || Date.now()).toLocaleDateString()}</span></p>
+                    <p className="text-sm mt-0.5">{c.content}</p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <button onClick={() => handleLikeComment(c.id)} className="text-xs text-gray-600 hover:text-black flex items-center gap-1">
+                        👍 {c.likes?.length || 0}
+                      </button>
+                      <button onClick={() => setReplyingTo(replyingTo === c.id ? null : c.id)} className="text-xs text-gray-600 hover:text-black">
+                        💬 Reply
+                      </button>
+                      {(c.replies_count > 0 || replies[c.id]?.length > 0) && (
+                        <button onClick={() => toggleReplies(c.id)} className="text-xs text-gray-600 hover:text-black flex items-center gap-1">
+                          {openReplies[c.id] ? '▲' : '▼'} {c.replies_count || replies[c.id]?.length || 0}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
+                {replyingTo === c.id && (
+                  <div className="ml-10 flex gap-2">
+                    <input value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Reply..." className="flex-1 bg-transparent border-b border-gray-300 py-1 text-sm" />
+                    <button onClick={() => handleReply(c.id)} className="text-blue-600 font-bold text-sm">Send</button>
+                  </div>
+                )}
+                {(openReplies[c.id] && replies[c.id]?.length > 0) && (
+                  <div className="ml-10 space-y-2">
+                    {replies[c.id].map(r => (
+                      <div key={r.id} className="flex gap-2">
+                        <Avatar src={r.avatar_url} name={r.display_name} size="sm" />
+                        <div className="flex-1">
+                          <p className="text-xs font-bold">{r.display_name}</p>
+                          <p className="text-sm">{r.content}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

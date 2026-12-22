@@ -148,12 +148,12 @@ export async function getPostComments(channelId: number, postId: number) {
   } catch { return []; }
 }
 
-export async function addPostComment(channelId: number, postId: number, content: string) {
+export async function addPostComment(channelId: number, postId: number, content: string, parentId?: number) {
   try {
     const res = await fetch(`${API_URL}/channels/${channelId}/posts/${postId}/comments`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ content })
+      body: JSON.stringify({ content, parentId })
     });
     return await res.json();
   } catch { return { success: false }; }
@@ -382,5 +382,13 @@ export async function getLongVideos(filters?: { category?: string, search?: stri
     const res = await fetch(url);
     const data = await res.json();
     return data.success ? data.videos : [];
+  } catch { return []; }
+}
+
+export async function getChannelCommentReplies(channelId: number, postId: number, commentId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/posts/${postId}/comments/${commentId}/replies`);
+    const data = await res.json();
+    return data.success ? data.replies : [];
   } catch { return []; }
 }
