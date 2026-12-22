@@ -442,3 +442,33 @@ export async function getVideoDislikesCount(videoId: number): Promise<number> {
     return data.success ? data.count : 0;
   } catch { return 0; }
 }
+
+export async function toggleSaveVideo(videoId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/videos/${videoId}/save`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function isVideoSaved(videoId: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_URL}/videos/${videoId}/is-saved`, {
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    return data.saved || false;
+  } catch { return false; }
+}
+
+export async function getSavedVideos(): Promise<any[]> {
+  try {
+    const res = await fetch(`${API_URL}/videos/saved/list`, {
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    return data.success ? data.videos : [];
+  } catch { return []; }
+}

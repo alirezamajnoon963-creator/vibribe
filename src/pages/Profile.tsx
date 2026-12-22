@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { toast } from '../components/Toast';
-import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories } from '../lib/api';
+import { updateProfile, getUserByUsername, toggleFollow, getFollowStats, isFollowing, applyTheme, getAllItems, getSavedPosts, getSavedStories, getPosts, getStories, getSavedVideos } from '../lib/api';
 import { useAuth } from '../store/auth';
 import { Avatar } from '../components/Avatar';
 import { useFont } from '../hooks/useFont';
@@ -32,6 +32,7 @@ export function Profile() {
   const [userStories, setUserStories] = useState<any[]>([]);
   const [savedPostsData, setSavedPostsData] = useState<any[]>([]);
   const [savedStoriesData, setSavedStoriesData] = useState<any[]>([]);
+  const [savedVideosData, setSavedVideosData] = useState<any[]>([]);
 
   const isOwnProfile = !username || username === currentUser?.username;
 
@@ -65,6 +66,7 @@ export function Profile() {
       const allPosts = await getPosts();
       setSavedPostsData(allPosts.filter(p => savedPostIds.includes(p.id)));
       setSavedStoriesData(await getSavedStories(currentUser.id));
+      setSavedVideosData(await getSavedVideos());
     } else {
       const res = await getUserByUsername(username!);
       if (res.success) checkLive(res.data.user.id);
@@ -320,6 +322,22 @@ export function Profile() {
                     ))}
                   </div>
                 ) : <p className="text-xs text-gray-500">No saved stories yet.</p>}
+              </div>
+
+              <div>
+                <h3 className="text-sm font-bold text-gray-400 mb-3">Saved Videos</h3>
+                {savedVideosData.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {savedVideosData.map(video => (
+                      <div key={video.id} className="aspect-video bg-surface-base rounded-lg overflow-hidden relative cursor-pointer" onClick={() => window.location.href = `#/watch/${video.id}`}>
+                        <video src={video.media_url?.startsWith('http') ? video.media_url : `http://${window.location.hostname}:5000${video.media_url}`} className="w-full h-full object-cover" />
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-1">
+                          <p className="text-white text-[10px] truncate">{video.title || video.content}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-gray-500">No saved videos yet.</p>}
               </div>
             </div>
           </div>

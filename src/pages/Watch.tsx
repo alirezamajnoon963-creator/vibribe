@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo } from '../lib/api';
+import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved } from '../lib/api';
 import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
@@ -25,6 +25,7 @@ export function Watch() {
   const [loading, setLoading] = useState(true);
   const [subscribed, setSubscribed] = useState(false);
   const [disliked, setDisliked] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [liked, setLiked] = useState(false);
 
   async function load() {
@@ -59,6 +60,10 @@ export function Watch() {
   }
 
   useEffect(() => { load(); }, [postId]);
+
+  useEffect(() => {
+    if (postId && user) isVideoSaved(postId).then(setSaved);
+  }, [postId, user]);
 
   // یه بار trackView (جدا از load)
   useEffect(() => {
@@ -168,6 +173,15 @@ export function Watch() {
     }
   }
 
+  async function handleSave() {
+    if (!post || !user) return;
+    const res = await toggleSaveVideo(post.id);
+    if (res.success) {
+      setSaved(res.saved);
+      toast.success(res.saved ? 'Saved to Watch Later 🔖' : 'Removed from Watch Later');
+    }
+  }
+
   function share() {
     if (navigator.share) {
       navigator.share({ title: post.content, url: window.location.href });
@@ -252,8 +266,8 @@ export function Watch() {
             </svg>
             <span>Share</span>
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+          <button onClick={handleSave} className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
             </svg>
             <span>Save</span>
