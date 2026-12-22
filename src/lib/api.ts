@@ -424,3 +424,21 @@ export async function getCommentReplies(commentId: number): Promise<any[]> {
     return data.success ? data.replies : [];
   } catch { return []; }
 }
+
+export async function toggleDislikeVideo(videoId: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/videos/${videoId}/dislike`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getVideoDislikesCount(videoId: number): Promise<number> {
+  try {
+    const res = await fetch(`${API_URL}/videos/${videoId}/dislikes-count`);
+    const data = await res.json();
+    return data.success ? data.count : 0;
+  } catch { return 0; }
+}
