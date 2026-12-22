@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store/auth';
-import { getPosts, toggleLikePost, getComments, addComment, trackView, getStories, createStory } from '../lib/api';
+import { getPosts, toggleLikePost, getComments, addComment, trackView, getStories, createStory, addSearchHistory, getSearchHistory, deleteSearchHistory, clearSearchHistory } from '../lib/api';
 import { getExploreVideos, getLongVideos } from '../lib/channelsApi';
 import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
@@ -12,6 +12,8 @@ export function Explore() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'long' | 'shorts' | 'stream'>('long');
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchHistory, setSearchHistory] = useState<any[]>([]);
+  const [showSearchHistory, setShowSearchHistory] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [posts, setPosts] = useState<any[]>([]);
   const [longVideos, setLongVideos] = useState<any[]>([]);
@@ -54,6 +56,37 @@ export function Explore() {
       if (res.success) { toast.success('Short uploaded!'); loadData(); }
       else toast.error('Upload failed!');
     };
+  }
+
+  async function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (searchQuery.trim().length >= 2) {
+      await addSearchHistory(searchQuery.trim());
+      const h = await getSearchHistory();
+      setSearchHistory(h);
+    }
+    setShowSearchHistory(false);
+  }
+
+  async function loadSearchHistory() {
+    const h = await getSearchHistory();
+    setSearchHistory(h);
+  }
+
+  async function handleSelectHistory(q: string) {
+    setSearchQuery(q);
+    setShowSearchHistory(false);
+  }
+
+  async function handleDeleteHistory(id: number, e: React.MouseEvent) {
+    e.stopPropagation();
+    await deleteSearchHistory(id);
+    loadSearchHistory();
+  }
+
+  async function handleClearHistory() {
+    await clearSearchHistory();
+    setSearchHistory([]);
   }
 
   async function handleLike(postId: number) {
@@ -130,7 +163,37 @@ export function Explore() {
         </div>
 
         <div className="pb-3 flex gap-2">
-          <input type="text" placeholder="Search..." className="input-base py-2 text-sm rounded-full w-full" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+          <div className="relative w-full">
+            <form onSubmit={handleSearchSubmit}>
+              <input
+                type="text"
+                placeholder="Search..."
+                className="input-base py-2 text-sm rounded-full w-full"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                onFocus={() => { setShowSearchHistory(true); loadSearchHistory(); }}
+                onBlur={() => setTimeout(() => setShowSearchHistory(false), 200)}
+              />
+            </form>
+            {showSearchHistory && searchHistory.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-surface-card border border-white/10 rounded-xl shadow-lg z-50 max-h-64 overflow-y-auto">
+                <div className="flex justify-between items-center p-2 border-b border-white/10">
+                  <span className="text-xs text-ink-tertiary">Recent Searches</span>
+                  <button onClick={handleClearHistory} className="text-xs text-red-400">Clear All</button>
+                </div>
+                {searchHistory.map(h => (
+                  <div
+                    key={h.id}
+                    onClick={() => handleSelectHistory(h.query)}
+                    className="flex items-center justify-between p-2 hover:bg-white/5 cursor-pointer"
+                  >
+                    <span className="text-sm text-white">🔍 {h.query}</span>
+                    <button onClick={(e) => handleDeleteHistory(h.id, e)} className="text-xs text-ink-tertiary">✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         {activeTab === 'long' && (
           <>
             <select value={sortBy} onChange={e => setSortBy(e.target.value as any)} className="bg-surface-raised text-white text-xs rounded-full px-3 py-1 border border-white/10">

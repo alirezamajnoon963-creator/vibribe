@@ -492,3 +492,44 @@ export async function getWatchHistory(): Promise<any[]> {
     return data.success ? data.videos : [];
   } catch { return []; }
 }
+
+export async function addSearchHistory(query: string): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/search/history`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ query })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getSearchHistory(): Promise<any[]> {
+  try {
+    const res = await fetch(`${API_URL}/search/history`, {
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    return data.success ? data.history : [];
+  } catch { return []; }
+}
+
+export async function deleteSearchHistory(id: number): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/search/history/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function clearSearchHistory(): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/search/history`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
