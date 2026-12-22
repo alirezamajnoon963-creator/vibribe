@@ -27,6 +27,8 @@ export function Watch() {
   const [disliked, setDisliked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [currentQuality, setCurrentQuality] = useState<string>('original');
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
@@ -94,6 +96,25 @@ export function Watch() {
       videoRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate, post]);
+
+  useEffect(() => {
+    if (videoRef.current && post) {
+      const urls = post.media_urls || {};
+      const newUrl = currentQuality === 'original'
+        ? (post.media_url || post.mediaUrl)
+        : urls[currentQuality];
+      if (newUrl) {
+        const fullUrl = newUrl.startsWith('http') ? newUrl : `http://${window.location.hostname}:5000${newUrl}`;
+        if (videoRef.current.src !== fullUrl) {
+          const wasPlaying = !videoRef.current.paused;
+          videoRef.current.src = fullUrl;
+          if (wasPlaying) videoRef.current.play().catch(() => {});
+        }
+      }
+    }
+  }, [currentQuality, post]);
+
+  const qualityOptions = ['480p', '720p', '1080p', 'original'];
 
   const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -222,27 +243,54 @@ export function Watch() {
           ←
         </button>
 
-        {/* Speed Button */}
-        <div className="absolute top-4 right-4 z-10">
-          <button
-            onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-            className="bg-black/60 backdrop-blur-sm rounded-full px-3 h-10 flex items-center justify-center text-white text-sm font-bold"
-          >
-            {playbackRate}x
-          </button>
-          {showSpeedMenu && (
-            <div className="mt-1 bg-black/90 backdrop-blur-sm rounded-xl p-1 min-w-[80px]">
-              {speeds.map(s => (
-                <button
-                  key={s}
-                  onClick={() => { setPlaybackRate(s); setShowSpeedMenu(false); }}
-                  className={`w-full px-3 py-1.5 text-sm text-left rounded-lg ${playbackRate === s ? 'bg-brand-500 text-black font-bold' : 'text-white hover:bg-white/10'}`}
-                >
-                  {s}x
-                </button>
-              ))}
+        {/* Quality + Speed Buttons */}
+        <div className="absolute top-4 right-4 z-10 flex gap-2">
+          {/* Quality */}
+          {post?.media_urls && Object.keys(post.media_urls).length > 1 && (
+            <div className="relative">
+              <button
+                onClick={() => { setShowQualityMenu(!showQualityMenu); setShowSpeedMenu(false); }}
+                className="bg-black/60 backdrop-blur-sm rounded-full px-3 h-10 flex items-center justify-center text-white text-sm font-bold"
+              >
+                {currentQuality === 'original' ? 'Auto' : currentQuality}
+              </button>
+              {showQualityMenu && (
+                <div className="mt-1 bg-black/90 backdrop-blur-sm rounded-xl p-1 min-w-[90px] absolute right-0">
+                  {qualityOptions.filter(q => q === 'original' || post.media_urls[q]).map(q => (
+                    <button
+                      key={q}
+                      onClick={() => { setCurrentQuality(q); setShowQualityMenu(false); }}
+                      className={`w-full px-3 py-1.5 text-sm text-left rounded-lg whitespace-nowrap ${currentQuality === q ? 'bg-brand-500 text-black font-bold' : 'text-white hover:bg-white/10'}`}
+                    >
+                      {q === 'original' ? 'Auto' : q}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
+          {/* Speed */}
+          <div className="relative">
+            <button
+              onClick={() => { setShowSpeedMenu(!showSpeedMenu); setShowQualityMenu(false); }}
+              className="bg-black/60 backdrop-blur-sm rounded-full px-3 h-10 flex items-center justify-center text-white text-sm font-bold"
+            >
+              {playbackRate}x
+            </button>
+            {showSpeedMenu && (
+              <div className="mt-1 bg-black/90 backdrop-blur-sm rounded-xl p-1 min-w-[80px] absolute right-0">
+                {speeds.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => { setPlaybackRate(s); setShowSpeedMenu(false); }}
+                    className={`w-full px-3 py-1.5 text-sm text-left rounded-lg ${playbackRate === s ? 'bg-brand-500 text-black font-bold' : 'text-white hover:bg-white/10'}`}
+                  >
+                    {s}x
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         {isVideo ? (
           <video
