@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
-import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory } from '../lib/api';
+import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory, setVideoChapters } from '../lib/api';
 import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
@@ -32,6 +32,9 @@ export function Watch() {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
+  const [showChaptersModal, setShowChaptersModal] = useState(false);
+  const [chaptersForm, setChaptersForm] = useState<Array<{time: number, title: string}>>([]);
+  const [isChannelAdmin, setIsChannelAdmin] = useState(false);
 
   async function load() {
     if (!postId) return;
@@ -69,6 +72,16 @@ export function Watch() {
   useEffect(() => {
     if (postId && user) isVideoSaved(postId).then(setSaved);
   }, [postId, user]);
+
+  useEffect(() => {
+    if (post?.channel_id && user) {
+      getChannelUserSettings(post.channel_id).then((res: any) => {
+        if (res.success && res.role) {
+          setIsChannelAdmin(res.role === 'owner' || res.role === 'admin');
+        }
+      }).catch(() => {});
+    }
+  }, [post, user]);
 
   // یه بار trackView (جدا از load)
   useEffect(() => {
@@ -117,6 +130,38 @@ export function Watch() {
   const qualityOptions = ['480p', '720p', '1080p', 'original'];
 
   const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+  function openChaptersModal() {
+    setChaptersForm(post.chapters || []);
+    setShowChaptersModal(true);
+  }
+
+  function addChapter() {
+    setChaptersForm([...chaptersForm, { time: 0, title: '' }]);
+  }
+
+  function updateChapter(idx: number, field: 'time' | 'title', value: any) {
+    const updated = [...chaptersForm];
+    if (field === 'time') updated[idx].time = parseFloat(value) || 0;
+    else updated[idx].title = value;
+    setChaptersForm(updated);
+  }
+
+  function removeChapter(idx: number) {
+    setChaptersForm(chaptersForm.filter((_, i) => i !== idx));
+  }
+
+  async function saveChapters() {
+    if (!post?.channel_id) return;
+    const res = await setVideoChapters(post.channel_id, post.id, chaptersForm);
+    if (res.success) {
+      toast.success('Chapters saved! 📑');
+      setShowChaptersModal(false);
+      load();
+    } else {
+      toast.error(res.message || 'Failed');
+    }
+  }
 
   async function handleDislike() {
     if (!user || !post) return;
@@ -360,6 +405,37 @@ export function Watch() {
           </button>
         </div>
 
+        {/* Chapters */}
+        {post.chapters && post.chapters.length > 0 && (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="font-bold text-sm">Chapters</h3>
+              {isChannelAdmin && (
+                <button onClick={openChaptersModal} className="text-xs text-blue-600 font-bold">
+                  ✏️ Edit
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {post.chapters.map((ch: any, idx: number) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    if (videoRef.current) {
+                      videoRef.current.currentTime = ch.time;
+                      videoRef.current.play();
+                    }
+                  }}
+                  className="px-3 py-1 bg-gray-100 rounded-lg text-xs hover:bg-gray-200"
+                >
+                  <span className="font-mono">{Math.floor(ch.time / 60)}:{String(Math.floor(ch.time % 60)).padStart(2, '0')}</span>
+                  <span className="ml-1">{ch.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Comments */}
         <div className="mt-6">
           <h3 className="font-bold text-lg mb-2">Comments {comments.length}</h3>
@@ -441,6 +517,44 @@ export function Watch() {
           ))}
         </div>
       </div>
+      {/* Chapters Edit Modal */}
+      {showChaptersModal && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setShowChaptersModal(false)}>
+          <div className="bg-surface-card rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <h3 className="font-bold text-lg mb-4">Edit Chapters</h3>
+            <div className="space-y-2 mb-4">
+              {chaptersForm.map((ch, idx) => (
+                <div key={idx} className="flex gap-2 items-center">
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Time (s)"
+                    value={ch.time}
+                    onChange={e => updateChapter(idx, 'time', e.target.value)}
+                    className="w-20 bg-surface-base border border-white/10 rounded-lg px-2 py-1 text-white text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Title"
+                    value={ch.title}
+                    onChange={e => updateChapter(idx, 'title', e.target.value)}
+                    className="flex-1 bg-surface-base border border-white/10 rounded-lg px-2 py-1 text-white text-sm"
+                  />
+                  <button onClick={() => removeChapter(idx)} className="text-red-500 text-lg">✕</button>
+                </div>
+              ))}
+            </div>
+            <button onClick={addChapter} className="w-full py-2 mb-3 border border-dashed border-white/20 rounded-lg text-sm text-ink-tertiary">
+              + Add Chapter
+            </button>
+            <div className="flex gap-2">
+              <button onClick={() => setShowChaptersModal(false)} className="flex-1 py-2 bg-surface-raised text-white rounded-lg">Cancel</button>
+              <button onClick={saveChapters} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded-lg">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

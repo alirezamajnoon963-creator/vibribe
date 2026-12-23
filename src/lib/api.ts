@@ -533,3 +533,14 @@ export async function clearSearchHistory(): Promise<any> {
     return await res.json();
   } catch { return { success: false }; }
 }
+
+export async function setVideoChapters(channelId: number, postId: number, chapters: Array<{ time: number, title: string }>): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/posts/${postId}/chapters`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ chapters })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
