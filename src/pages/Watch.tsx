@@ -32,6 +32,7 @@ export function Watch() {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
+  const [videoEnded, setVideoEnded] = useState(false);
   const [showChaptersModal, setShowChaptersModal] = useState(false);
   const [chaptersForm, setChaptersForm] = useState<Array<{time: number, title: string}>>([]);
   const [isChannelAdmin, setIsChannelAdmin] = useState(false);
@@ -345,11 +346,52 @@ export function Watch() {
             autoPlay
             playsInline
             className="w-full h-full object-contain"
+            onEnded={() => setVideoEnded(true)}
           />
         ) : post.mediaUrl ? (
           <img src={mediaUrl} className="w-full h-full object-contain" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-6xl">🎬</div>
+        )}
+
+        {/* End Screen Overlay */}
+        {videoEnded && (
+          <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-20">
+            <h2 className="text-white text-xl font-bold mb-4">Up next</h2>
+            <div className="grid grid-cols-2 gap-3 max-w-lg w-full">
+              {related.slice(0, 2).map(r => (
+                <div
+                  key={r.id}
+                  onClick={() => { window.location.href = `#/watch/${r.id}`; }}
+                  className="cursor-pointer"
+                >
+                  <div className="aspect-video bg-gray-900 rounded-lg overflow-hidden">
+                    {r.media_url && (
+                      <video src={r.media_url.startsWith('http') ? r.media_url : `http://${window.location.hostname}:5000${r.media_url}`} className="w-full h-full object-cover" />
+                    )}
+                  </div>
+                  <p className="text-white text-xs font-bold mt-1 line-clamp-2">{r.title || r.content}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-6">
+              <button
+                onClick={() => {
+                  setVideoEnded(false);
+                  if (videoRef.current) { videoRef.current.currentTime = 0; videoRef.current.play(); }
+                }}
+                className="px-4 py-2 bg-white text-black font-bold rounded-lg text-sm"
+              >
+                🔄 Replay
+              </button>
+              <button
+                onClick={() => setVideoEnded(false)}
+                className="px-4 py-2 bg-gray-700 text-white rounded-lg text-sm"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
