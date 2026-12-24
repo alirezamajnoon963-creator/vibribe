@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory, setVideoChapters } from '../lib/api';
-import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';
+import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments, getVideoPlaylists } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { toast } from '../components/Toast';
 
@@ -26,12 +26,14 @@ export function Watch() {
   const [subscribed, setSubscribed] = useState(false);
   const [disliked, setDisliked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [videoPlaylists, setVideoPlaylists] = useState<any[]>([]);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [currentQuality, setCurrentQuality] = useState<string>('original');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
+  const [playlists, setPlaylists] = useState<any[]>([]);
   const [videoEnded, setVideoEnded] = useState(false);
   const [showChaptersModal, setShowChaptersModal] = useState(false);
   const [chaptersForm, setChaptersForm] = useState<Array<{time: number, title: string}>>([]);
@@ -72,7 +74,12 @@ export function Watch() {
 
   useEffect(() => {
     if (postId && user) isVideoSaved(postId).then(setSaved);
+    if (postId) getVideoPlaylists(postId).then(setVideoPlaylists);
   }, [postId, user]);
+
+  useEffect(() => {
+    if (postId && post) getVideoPlaylists(postId).then(setPlaylists);
+  }, [postId, post]);
 
   useEffect(() => {
     if (post?.channel_id && user) {
@@ -397,7 +404,12 @@ export function Watch() {
 
       {/* Title + Info */}
       <div className="p-4 bg-white text-black">
-        <h1 className="text-lg font-bold leading-tight">{post.title || post.content || 'Untitled'}</h1>
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-lg font-bold leading-tight">{post.title || post.content || 'Untitled'}</h1>
+          {videoPlaylists.length > 0 && (
+            <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">📺 In Playlist</span>
+          )}
+        </div>
         <div className="flex items-center gap-2 text-xs text-gray-600 mt-2">
           <span>{post.views || 0} views</span>
           <span>·</span>
@@ -446,6 +458,24 @@ export function Watch() {
             <span>Save</span>
           </button>
         </div>
+
+        {/* Playlists containing this video */}
+        {playlists.length > 0 && (
+          <div className="mt-4">
+            <h3 className="font-bold text-sm mb-2">📺 Playlists</h3>
+            <div className="flex flex-wrap gap-2">
+              {playlists.map(pl => (
+                <a
+                  key={pl.id}
+                  href={`#/playlist/${pl.id}`}
+                  className="px-3 py-1 bg-gray-100 rounded-lg text-xs hover:bg-gray-200"
+                >
+                  {pl.name.length > 15 ? pl.name.slice(0, 15) + '...' : pl.name}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Chapters */}
         {post.chapters && post.chapters.length > 0 && (

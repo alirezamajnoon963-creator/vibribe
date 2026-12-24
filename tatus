@@ -1,0 +1,279 @@
+[1mdiff --git a/src/App.tsx b/src/App.tsx[m
+[1mindex 6cd4538..023b101 100644[m
+[1m--- a/src/App.tsx[m
+[1m+++ b/src/App.tsx[m
+[36m@@ -16,6 +16,7 @@[m [mimport { PackStore } from './pages/PackStore';[m
+ import { LiveHost } from './pages/LiveHost';[m
+ import { LiveView } from './pages/LiveView';[m
+ import { Watch } from './pages/Watch';[m
+[32m+[m[32mimport { PlaylistPage } from './pages/PlaylistPage';[m
+ import { Collection } from './pages/Collection';[m
+ import { Messages } from './pages/Messages';[m
+ import { ChannelDetail } from './pages/ChannelDetail';[m
+[36m@@ -77,6 +78,7 @@[m [mexport default function App() {[m
+           <Route path="/live/host" element={<P name="LiveHost"><LiveHost /></P>} />[m
+           <Route path="/live/:id" element={<P name="LiveView"><LiveView /></P>} />[m
+           <Route path="/watch/:id" element={<P name="Watch"><Watch /></P>} />[m
+[32m+[m[32m          <Route path="/playlist/:id" element={<P name="PlaylistPage"><PlaylistPage /></P>} />[m
+           <Route path="/collection" element={<P name="Collection"><Collection /></P>} />[m
+           <Route path="/verify" element={<P name="VerifyEmail"><VerifyEmail /></P>} />[m
+           <Route path="/settings" element={<P name="Settings"><Settings /></P>} />[m
+[1mdiff --git a/src/lib/channelsApi.ts b/src/lib/channelsApi.ts[m
+[1mindex 6b2b0a3..bcdb271 100644[m
+[1m--- a/src/lib/channelsApi.ts[m
+[1m+++ b/src/lib/channelsApi.ts[m
+[36m@@ -392,3 +392,68 @@[m [mexport async function getChannelCommentReplies(channelId: number, postId: number[m
+     return data.success ? data.replies : [];[m
+   } catch { return []; }[m
+ }[m
+[32m+[m
+[32m+[m[32mexport async function createPlaylist(channelId: number, name: string, description?: string) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists`, {[m
+[32m+[m[32m      method: 'POST',[m
+[32m+[m[32m      headers: getAuthHeaders(),[m
+[32m+[m[32m      body: JSON.stringify({ name, description })[m
+[32m+[m[32m    });[m
+[32m+[m[32m    return await res.json();[m
+[32m+[m[32m  } catch { return { success: false }; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function getChannelPlaylists(channelId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists`);[m
+[32m+[m[32m    const data = await res.json();[m
+[32m+[m[32m    return data.success ? data.playlists : [];[m
+[32m+[m[32m  } catch { return []; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function deletePlaylist(channelId: number, playlistId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}`, {[m
+[32m+[m[32m      method: 'DELETE',[m
+[32m+[m[32m      headers: getAuthHeaders()[m
+[32m+[m[32m    });[m
+[32m+[m[32m    return await res.json();[m
+[32m+[m[32m  } catch { return { success: false }; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function addToPlaylist(channelId: number, playlistId: number, postId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}/add`, {[m
+[32m+[m[32m      method: 'POST',[m
+[32m+[m[32m      headers: getAuthHeaders(),[m
+[32m+[m[32m      body: JSON.stringify({ postId })[m
+[32m+[m[32m    });[m
+[32m+[m[32m    return await res.json();[m
+[32m+[m[32m  } catch { return { success: false }; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function removeFromPlaylist(channelId: number, playlistId: number, postId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}/remove/${postId}`, {[m
+[32m+[m[32m      method: 'DELETE',[m
+[32m+[m[32m      headers: getAuthHeaders()[m
+[32m+[m[32m    });[m
+[32m+[m[32m    return await res.json();[m
+[32m+[m[32m  } catch { return { success: false }; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function getPlaylistDetails(channelId: number, playlistId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}`);[m
+[32m+[m[32m    return await res.json();[m
+[32m+[m[32m  } catch { return { success: false }; }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport async function getVideoPlaylists(videoId: number) {[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const res = await fetch(`${API_URL}/channels/0/playlists-for-video?videoId=${videoId}`);[m
+[32m+[m[32m    const data = await res.json();[m
+[32m+[m[32m    return data.success ? data.playlists : [];[m
+[32m+[m[32m  } catch { return []; }[m
+[32m+[m[32m}[m
+[1mdiff --git a/src/pages/ChannelDetail.tsx b/src/pages/ChannelDetail.tsx[m
+[1mindex 4f680b2..78a5d8b 100644[m
+[1m--- a/src/pages/ChannelDetail.tsx[m
+[1m+++ b/src/pages/ChannelDetail.tsx[m
+[36m@@ -17,7 +17,8 @@[m [mimport {[m
+   uploadChannelImage,[m
+   getChannelSubscribers,[m
+   addChannelAdmin,[m
+[31m-  removeChannelAdmin[m
+[32m+[m[32m  removeChannelAdmin,[m
+[32m+[m[32m  createPlaylist[m
+ } from '../lib/channelsApi';[m
+ import { Avatar } from '../components/Avatar';[m
+ import { Button } from '../components/Button';[m
+[36m@@ -49,6 +50,9 @@[m [mexport function ChannelDetail() {[m
+   const [subscribers, setSubscribers] = useState<any[]>([]);[m
+   const [adminLoading, setAdminLoading] = useState(false);[m
+   const [imgUploading, setImgUploading] = useState<'avatar' | 'banner' | null>(null);[m
+[32m+[m[32m  const [playlists, setPlaylists] = useState<any[]>([]);[m
+[32m+[m[32m  const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);[m
+[32m+[m[32m  const [newPlaylistName, setNewPlaylistName] = useState('');[m
+   const fileInputRef = useRef<HTMLInputElement>(null);[m
+ [m
+   useEffect(() => {[m
+[36m@@ -67,6 +71,9 @@[m [mexport function ChannelDetail() {[m
+     if (res.success) {[m
+       setChannel(res.channel);[m
+       setRole(res.role);[m
+[32m+[m[32m      // لود کردن playlists[m
+[32m+[m[32m      const pl = await getChannelPlaylists(channelId);[m
+[32m+[m[32m      setPlaylists(pl || []);[m
+       setSettingsForm({[m
+         name: res.channel.name,[m
+         description: res.channel.description || '',[m
+[36m@@ -252,6 +259,22 @@[m [mexport function ChannelDetail() {[m
+     setImgUploading(null);[m
+   }[m
+ [m
+[32m+[m[32m  async function handleCreatePlaylist(e: React.FormEvent) {[m
+[32m+[m[32m    e.preventDefault();[m
+[32m+[m[32m    if (!newPlaylistName.trim()) return;[m
+[32m+[m[32m    const res = await createPlaylist(channelId, newPlaylistName.trim());[m
+[32m+[m[32m    if (res.success) {[m
+[32m+[m[32m      toast.success('Playlist created! 📺');[m
+[32m+[m[32m      setShowCreatePlaylist(false);[m
+[32m+[m[32m      setNewPlaylistName('');[m
+[32m+[m[32m      // دوباره playlists رو لود کن[m
+[32m+[m[32m      const pl = await getChannelPlaylists(channelId);[m
+[32m+[m[32m      setPlaylists(pl || []);[m
+[32m+[m[32m    } else {[m
+[32m+[m[32m      toast.error(res.message || 'Failed');[m
+[32m+[m[32m    }[m
+[32m+[m[32m  }[m
+[32m+[m
+   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;[m
+   if (!channel) return <div className="p-8 text-center text-ink-tertiary">Channel not found</div>;[m
+ [m
+[36m@@ -316,6 +339,48 @@[m [mexport function ChannelDetail() {[m
+           </button>[m
+         </div>[m
+ [m
+[32m+[m[32m        {/* Playlists Section */}[m
+[32m+[m[32m        {playlists.length > 0 && ([m
+[32m+[m[32m          <div className="mt-4">[m
+[32m+[m[32m            <div className="flex justify-between items-center mb-2">[m
+[32m+[m[32m              <h3 className="font-bold text-sm">📺 Playlists</h3>[m
+[32m+[m[32m              {isOwner && ([m
+[32m+[m[32m                <button onClick={() => setShowCreatePlaylist(true)} className="text-xs text-brand-400 font-bold">+ New</button>[m
+[32m+[m[32m              )}[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m            <div className="flex gap-2 overflow-x-auto pb-2">[m
+[32m+[m[32m              {playlists.map(pl => ([m
+[32m+[m[32m                <a key={pl.id} href={`#/playlist/${pl.id}`} className="min-w-[120px] bg-surface-raised border border-white/10 rounded-lg p-2 text-center">[m
+[32m+[m[32m                  <p className="text-xs font-bold text-white truncate">{pl.name}</p>[m
+[32m+[m[32m                  <p className="text-[10px] text-ink-tertiary">{pl.item_count} videos</p>[m
+[32m+[m[32m                </a>[m
+[32m+[m[32m              ))}[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        )}[m
+[32m+[m
+[32m+[m[32m        {/* Playlists Section */}[m
+[32m+[m[32m        <div className="mt-4">[m
+[32m+[m[32m          <div className="flex justify-between items-center mb-2">[m
+[32m+[m[32m            <h3 className="font-bold text-sm">📺 Playlists</h3>[m
+[32m+[m[32m            {isOwner && ([m
+[32m+[m[32m              <button onClick={() => setShowCreatePlaylist(true)} className="text-xs text-brand-400 font-bold">+ New</button>[m
+[32m+[m[32m            )}[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m          {playlists.length > 0 ? ([m
+[32m+[m[32m            <div className="flex gap-2 overflow-x-auto pb-2">[m
+[32m+[m[32m              {playlists.map(pl => ([m
+[32m+[m[32m                <a key={pl.id} href={`#/playlist/${pl.id}`} className="min-w-[120px] bg-surface-raised border border-white/10 rounded-lg p-2 text-center">[m
+[32m+[m[32m                  <p className="text-xs font-bold text-white truncate">{pl.name}</p>[m
+[32m+[m[32m                  <p className="text-[10px] text-ink-tertiary">{pl.item_count} videos</p>[m
+[32m+[m[32m                </a>[m
+[32m+[m[32m              ))}[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m          ) : ([m
+[32m+[m[32m            <p className="text-xs text-ink-tertiary">No playlists yet.</p>[m
+[32m+[m[32m          )}[m
+[32m+[m[32m        </div>[m
+[32m+[m
+         {/* Posts tab */}[m
+         {tab === 'posts' && ([m
+           <div className="mt-4 space-y-3">[m
+[36m@@ -580,6 +645,22 @@[m [mexport function ChannelDetail() {[m
+         </div>[m
+       )}[m
+ [m
+[32m+[m[32m      {/* Create Playlist Modal */}[m
+[32m+[m[32m      {showCreatePlaylist && ([m
+[32m+[m[32m        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setShowCreatePlaylist(false)}>[m
+[32m+[m[32m          <div className="bg-surface-card rounded-2xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>[m
+[32m+[m[32m            <h3 className="font-bold text-lg mb-4">New Playlist</h3>[m
+[32m+[m[32m            <form onSubmit={handleCreatePlaylist} className="space-y-3">[m
+[32m+[m[32m              <input value={newPlaylistName} onChange={e => setNewPlaylistName(e.target.value)} placeholder="Playlist name" className="input-base w-full" />[m
+[32m+[m[32m              <div className="flex gap-2">[m
+[32m+[m[32m                <button type="button" onClick={() => setShowCreatePlaylist(false)} className="flex-1 py-2 bg-surface-raised text-white rounded-lg">Cancel</button>[m
+[32m+[m[32m                <button type="submit" className="flex-1 py-2 bg-brand-500 text-black font-bold rounded-lg">Create</button>[m
+[32m+[m[32m              </div>[m
+[32m+[m[32m            </form>[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        </div>[m
+[32m+[m[32m      )}[m
+[32m+[m
+     </div>[m
+   );[m
+ }[m
+[1mdiff --git a/src/pages/Watch.tsx b/src/pages/Watch.tsx[m
+[1mindex e0ac9c0..90741b7 100644[m
+[1m--- a/src/pages/Watch.tsx[m
+[1m+++ b/src/pages/Watch.tsx[m
+[36m@@ -2,7 +2,7 @@[m [mimport { useState, useEffect, useRef } from 'react';[m
+ import { useParams, useNavigate, Link } from 'react-router-dom';[m
+ import { useAuth } from '../store/auth';[m
+ import { getPosts, getComments, addComment, toggleLikePost, trackView, toggleLikeComment, getCommentReplies, toggleDislikeVideo, toggleSaveVideo, isVideoSaved, addToWatchHistory, setVideoChapters } from '../lib/api';[m
+[31m-import { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments } from '../lib/channelsApi';[m
+[32m+[m[32mimport { toggleSubscribe, getChannelUserSettings, getLongVideos, likeChannelPost, addPostComment, getChannelCommentReplies, getPostComments, getVideoPlaylists } from '../lib/channelsApi';[m
+ import { Avatar } from '../components/Avatar';[m
+ import { toast } from '../components/Toast';[m
+ [m
+[36m@@ -32,6 +32,7 @@[m [mexport function Watch() {[m
+   const [showSpeedMenu, setShowSpeedMenu] = useState(false);[m
+   const videoRef = useRef<HTMLVideoElement>(null);[m
+   const [liked, setLiked] = useState(false);[m
+[32m+[m[32m  const [playlists, setPlaylists] = useState<any[]>([]);[m
+   const [videoEnded, setVideoEnded] = useState(false);[m
+   const [showChaptersModal, setShowChaptersModal] = useState(false);[m
+   const [chaptersForm, setChaptersForm] = useState<Array<{time: number, title: string}>>([]);[m
+[36m@@ -74,6 +75,10 @@[m [mexport function Watch() {[m
+     if (postId && user) isVideoSaved(postId).then(setSaved);[m
+   }, [postId, user]);[m
+ [m
+[32m+[m[32m  useEffect(() => {[m
+[32m+[m[32m    if (postId && post) getVideoPlaylists(postId).then(setPlaylists);[m
+[32m+[m[32m  }, [postId, post]);[m
+[32m+[m
+   useEffect(() => {[m
+     if (post?.channel_id && user) {[m
+       getChannelUserSettings(post.channel_id).then((res: any) => {[m
+[36m@@ -447,6 +452,24 @@[m [mexport function Watch() {[m
+           </button>[m
+         </div>[m
+ [m
+[32m+[m[32m        {/* Playlists containing this video */}[m
+[32m+[m[32m        {playlists.length > 0 && ([m
+[32m+[m[32m          <div className="mt-4">[m
+[32m+[m[32m            <h3 className="font-bold text-sm mb-2">📺 Playlists</h3>[m
+[32m+[m[32m            <div className="flex flex-wrap gap-2">[m
+[32m+[m[32m              {playlists.map(pl => ([m
+[32m+[m[32m                <a[m
+[32m+[m[32m                  key={pl.id}[m
+[32m+[m[32m                  href={`#/playlist/${pl.id}`}[m
+[32m+[m[32m                  className="px-3 py-1 bg-gray-100 rounded-lg text-xs hover:bg-gray-200"[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  {pl.name}[m
+[32m+[m[32m                </a>[m
+[32m+[m[32m              ))}[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        )}[m
+[32m+[m
+         {/* Chapters */}[m
+         {post.chapters && post.chapters.length > 0 && ([m
+           <div className="mt-4">[m

@@ -16,6 +16,7 @@ import { PackStore } from './pages/PackStore';
 import { LiveHost } from './pages/LiveHost';
 import { LiveView } from './pages/LiveView';
 import { Watch } from './pages/Watch';
+import { PlaylistPage } from './pages/PlaylistPage';
 import { Collection } from './pages/Collection';
 import { Messages } from './pages/Messages';
 import { ChannelDetail } from './pages/ChannelDetail';
@@ -77,6 +78,7 @@ export default function App() {
           <Route path="/live/host" element={<P name="LiveHost"><LiveHost /></P>} />
           <Route path="/live/:id" element={<P name="LiveView"><LiveView /></P>} />
           <Route path="/watch/:id" element={<P name="Watch"><Watch /></P>} />
+          <Route path="/playlist/:id" element={<P name="PlaylistPage"><PlaylistPage /></P>} />
           <Route path="/collection" element={<P name="Collection"><Collection /></P>} />
           <Route path="/verify" element={<P name="VerifyEmail"><VerifyEmail /></P>} />
           <Route path="/settings" element={<P name="Settings"><Settings /></P>} />

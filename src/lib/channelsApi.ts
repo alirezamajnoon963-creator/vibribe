@@ -392,3 +392,68 @@ export async function getChannelCommentReplies(channelId: number, postId: number
     return data.success ? data.replies : [];
   } catch { return []; }
 }
+
+export async function createPlaylist(channelId: number, name: string, description?: string) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ name, description })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getChannelPlaylists(channelId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists`);
+    const data = await res.json();
+    return data.success ? data.playlists : [];
+  } catch { return []; }
+}
+
+export async function deletePlaylist(channelId: number, playlistId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function addToPlaylist(channelId: number, playlistId: number, postId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}/add`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ postId })
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function removeFromPlaylist(channelId: number, playlistId: number, postId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}/remove/${postId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getPlaylistDetails(channelId: number, playlistId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${channelId}/playlists/${playlistId}`);
+    return await res.json();
+  } catch { return { success: false }; }
+}
+
+export async function getVideoPlaylists(videoId: number) {
+  try {
+    const res = await fetch(`${API_URL}/channels/${videoId}/playlists-for-video`);
+    const data = await res.json();
+    return data.success ? data.playlists : [];
+  } catch { return []; }
+}

@@ -17,7 +17,10 @@ import {
   uploadChannelImage,
   getChannelSubscribers,
   addChannelAdmin,
-  removeChannelAdmin
+  removeChannelAdmin,
+  createPlaylist,
+  getChannelPlaylists,
+  addToPlaylist
 } from '../lib/channelsApi';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
@@ -49,6 +52,10 @@ export function ChannelDetail() {
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
   const [imgUploading, setImgUploading] = useState<'avatar' | 'banner' | null>(null);
+  const [playlists, setPlaylists] = useState<any[]>([]);
+  const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
+  const [showAddToPlaylist, setShowAddToPlaylist] = useState<number | null>(null);
+  const [newPlaylistName, setNewPlaylistName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -67,6 +74,9 @@ export function ChannelDetail() {
     if (res.success) {
       setChannel(res.channel);
       setRole(res.role);
+      // لود کردن playlists
+      const pl = await getChannelPlaylists(channelId);
+      setPlaylists(pl || []);
       setSettingsForm({
         name: res.channel.name,
         description: res.channel.description || '',
@@ -82,6 +92,16 @@ export function ChannelDetail() {
   }
 
   useEffect(() => { load(); }, [channelId, user]);
+
+  function shareChannel() {
+    const url = `${window.location.origin}/#/channel/${channelId}`;
+    if (navigator.share) {
+      navigator.share({ title: channel?.name || 'Channel', url }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(url);
+      toast.success('Channel link copied! 🔗');
+    }
+  }
 
   async function handleSubscribe() {
     const res = await toggleSubscribe(channelId);
@@ -252,6 +272,22 @@ export function ChannelDetail() {
     setImgUploading(null);
   }
 
+  async function handleCreatePlaylist(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newPlaylistName.trim()) return;
+    const res = await createPlaylist(channelId, newPlaylistName.trim());
+    if (res.success) {
+      toast.success('Playlist created! 📺');
+      setShowCreatePlaylist(false);
+      setNewPlaylistName('');
+      // دوباره playlists رو لود کن
+      const pl = await getChannelPlaylists(channelId);
+      setPlaylists(pl || []);
+    } else {
+      toast.error(res.message || 'Failed');
+    }
+  }
+
   if (loading) return <div className="p-8 text-center text-ink-tertiary">Loading...</div>;
   if (!channel) return <div className="p-8 text-center text-ink-tertiary">Channel not found</div>;
 
@@ -296,6 +332,9 @@ export function ChannelDetail() {
           <button onClick={() => nav(`/channel/${channelId}/chat`)} className="flex-1 py-2 rounded-lg bg-surface-raised text-white font-bold text-sm border border-white/10">
             💬 Message
           </button>
+          <button onClick={shareChannel} className="px-3 py-2 rounded-lg bg-surface-raised text-white text-sm border border-white/10" title="Share channel">
+            🔗
+          </button>
           {isOwner && (
             <button onClick={() => setShowSettings(true)}
               className="px-4 py-2 rounded-lg bg-surface-raised text-white text-sm border border-white/10">
@@ -314,6 +353,28 @@ export function ChannelDetail() {
             className={`flex-1 py-2 text-xs font-bold rounded-lg ${tab === 'about' ? 'bg-brand-500 text-black' : 'text-ink-tertiary'}`}>
             About
           </button>
+        </div>
+
+        {/* Playlists Section */}
+        <div className="mt-4">
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="font-bold text-sm">📺 Playlists</h3>
+            {isOwner && (
+              <button onClick={() => setShowCreatePlaylist(true)} className="text-xs text-brand-400 font-bold">+ New</button>
+            )}
+          </div>
+          {playlists.length > 0 ? (
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {playlists.map(pl => (
+                <a key={pl.id} href={`#/playlist/${pl.id}?channel=${channelId}`} className="min-w-[120px] bg-surface-raised border border-white/10 rounded-lg p-2 text-center">
+                  <p className="text-xs font-bold text-white truncate">{pl.name}</p>
+                  <p className="text-[10px] text-ink-tertiary">{pl.item_count} videos</p>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-ink-tertiary">No playlists yet.</p>
+          )}
         </div>
 
         {/* Posts tab */}
@@ -365,6 +426,11 @@ export function ChannelDetail() {
                           💬 {p.comments_count || 0}
                         </button>
                         <span>👁 {p.views || 0}</span>
+                        {canPost && (
+                          <button onClick={() => setShowAddToPlaylist(p.id)} className="hover:text-brand-400" title="Add to playlist">
+                            📺
+                          </button>
+                        )}
                         {isOwner && (
                           <button onClick={() => handleDeletePost(p.id)} className="ml-auto hover:text-red-400">
                             🗑
@@ -576,6 +642,59 @@ export function ChannelDetail() {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+
+      {/* Add To Playlist Modal */}
+      {showAddToPlaylist !== null && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setShowAddToPlaylist(null)}>
+          <div className="bg-surface-card rounded-2xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+            <h3 className="font-bold text-lg mb-4">Add to Playlist</h3>
+            {playlists.length === 0 ? (
+              <p className="text-center text-ink-tertiary text-sm py-4">No playlists yet. Create one first.</p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {playlists.map(pl => (
+                  <button
+                    key={pl.id}
+                    onClick={async () => {
+                      const res = await addToPlaylist(channelId, pl.id, showAddToPlaylist);
+                      if (res.success) {
+                        toast.success(`Added to ${pl.name} 📺`);
+                        const updated = await getChannelPlaylists(channelId);
+                        setPlaylists(updated || []);
+                        setShowAddToPlaylist(null);
+                      } else {
+                        toast.error(res.message || 'Failed to add');
+                      }
+                    }}
+                    className="w-full flex justify-between items-center p-3 rounded-lg bg-surface-raised border border-white/10 hover:border-brand-400 transition text-left"
+                  >
+                    <span className="text-sm font-bold text-white truncate">{pl.name}</span>
+                    <span className="text-[10px] text-ink-tertiary">{pl.item_count} videos</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <button onClick={() => setShowAddToPlaylist(null)} className="mt-4 w-full py-2 bg-surface-raised text-white rounded-lg">Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Create Playlist Modal */}
+      {showCreatePlaylist && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setShowCreatePlaylist(false)}>
+          <div className="bg-surface-card rounded-2xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+            <h3 className="font-bold text-lg mb-4">New Playlist</h3>
+            <form onSubmit={handleCreatePlaylist} className="space-y-3">
+              <input value={newPlaylistName} onChange={e => setNewPlaylistName(e.target.value.slice(0, 50))} maxLength={50} placeholder="Playlist name (max 50)" className="input-base w-full" />
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setShowCreatePlaylist(false)} className="flex-1 py-2 bg-surface-raised text-white rounded-lg">Cancel</button>
+                <button type="submit" className="flex-1 py-2 bg-brand-500 text-black font-bold rounded-lg">Create</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
