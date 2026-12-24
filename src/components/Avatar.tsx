@@ -1,5 +1,8 @@
 
+import { useState } from 'react';
+
 export function Avatar({ src, name, size = 'md', tier, isOnline }: { src?: string | null, name?: string | null, size?: 'sm' | 'md' | 'lg' | 'xl', tier?: string, isOnline?: boolean }) {
+  const [imgError, setImgError] = useState(false);
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
     md: 'w-10 h-10 text-sm',
@@ -18,10 +21,11 @@ export function Avatar({ src, name, size = 'md', tier, isOnline }: { src?: strin
 
   return (
     <div className={`relative inline-block ${ringColor ? `ring-2 ${ringColor} ring-offset-2 ring-offset-surface-base rounded-full` : ''}`}>
-      {src ? (
+      {src && !imgError ? (
         <img
           src={src}
           alt={name || 'User'}
+          onError={() => setImgError(true)}
           className={`rounded-full object-cover ${sizeClasses[size]}`}
         />
       ) : (

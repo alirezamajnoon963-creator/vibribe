@@ -157,7 +157,7 @@ export function Profile() {
         )}
 
         <div className="relative mb-4">
-          <div className={profileUser.tier === "gold" ? "pro-card p-1 rounded-full" : ""}><Avatar src={profileUser.avatarUrl} name={profileUser.displayName} size="xl" tier={profileUser.tier} isOnline={profileUser.isOnline} /></div>
+          <Avatar src={profileUser.avatarUrl} name={profileUser.displayName} size="xl" tier={profileUser.tier} isOnline={profileUser.isOnline} />
           {isOwnProfile && (
             <label className="absolute bottom-0 right-0 bg-brand-500 text-black w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-lg hover:bg-brand-400 transition">
               📷

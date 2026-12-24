@@ -11,9 +11,19 @@ export function Layout() {
   // چک میکنه که آیا توی صفحه چت هستیم یا نه
   const isChatPage = location.pathname.startsWith('/chat/') || location.pathname.startsWith('/group/') || location.pathname.endsWith('/chat');
 
-  const isActive = (path: string) => location.pathname === path ? 'text-brand-400' : 'text-ink-secondary';
+  const isActive = (path: string) => location.pathname === path ? 'text-brand-400 vb-nav-active' : 'text-ink-secondary';
 
   return (
+    <>
+    <style>{`
+      .vb-nav-active {
+        background: transparent !important;
+        filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.75)) drop-shadow(0 0 24px rgba(59, 130, 246, 0.45)) !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    `}</style>
     <div className={`min-h-screen bg-surface-base md:pb-0 md:pl-64 ${isChatPage ? 'pb-0' : 'pb-16'}`}>
       {/* Desktop Sidebar */}
       <div className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 bg-surface-card border-r border-white/5 flex-col p-4 z-50">
@@ -43,5 +53,6 @@ export function Layout() {
         <Link to="/profile" className={`flex flex-col items-center gap-1 p-2 ${isActive('/profile')}`}><span className="text-xl">👤</span><span className="text-[10px]">Profile</span></Link>
       </div>
     </div>
+    </>
   );
 }

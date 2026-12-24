@@ -224,7 +224,7 @@ export function Home() {
             <button onClick={() => setActiveStory(null)} className="text-white text-3xl hover:text-gray-300">✕</button>
           </div>
           <div className="flex-1 flex items-center justify-center relative bg-black">
-            <video src={activeStory.stories[0].mediaUrl} autoPlay controls={false} className="max-w-full max-h-full object-contain" onEnded={() => setActiveStory(null)} playsInline />
+            <video src={activeStory.stories[0].mediaUrl} autoPlay loop controls={false} className="max-w-full max-h-full object-contain" playsInline />
             
             {/* Action Buttons - Exact YouTube Style (SVG Icons) */}
             <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 z-50">

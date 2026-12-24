@@ -5,8 +5,9 @@ export function StoryViewer({ story, user, onClose }: { story: any, user: any, o
   if (!story) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black flex items-center justify-center" onClick={onClose}>
-      <div className="relative w-full h-full max-w-lg mx-auto flex items-center justify-center">
+    <div className="fixed inset-0 z-[9999] bg-black flex items-center justify-center">
+      <div className="absolute inset-0" onClick={onClose} />
+      <div className="relative w-full h-full max-w-lg mx-auto flex items-center justify-center z-10">
         {/* Media */}
         {story.mediaUrl ? (
           <video 

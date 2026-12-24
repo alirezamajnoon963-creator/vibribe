@@ -251,9 +251,15 @@ export function Explore() {
                 </div>
                 </div>
                 <div className="flex gap-2 mt-1">
-                  <div className={post.tier === 'gold' ? 'p-[2px] rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600' : ''}>
-                    <Avatar src={post.channel_avatar} name={post.channel_name} size="md" tier={post.tier} />
-                  </div>
+                  <Avatar
+                    src={post.channel_avatar
+                      ? (post.channel_avatar.startsWith('http') || post.channel_avatar.startsWith('data:')
+                          ? post.channel_avatar
+                          : `http://${window.location.hostname}:5000${post.channel_avatar}`)
+                      : null}
+                    name={post.channel_name}
+                    size="md"
+                  />
                   <div className="flex-1">
                     <h3 className="font-bold text-white text-sm leading-tight">{post.title || post.content || 'Untitled Video'}</h3>
                     <p className="text-xs text-ink-tertiary mt-1">{post.channel_name}</p>

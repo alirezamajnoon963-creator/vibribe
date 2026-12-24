@@ -306,7 +306,7 @@ export function ChannelDetail() {
       {/* Header */}
       <div className="px-4 -mt-12 relative">
         <div className="flex items-end gap-4">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-3xl font-bold text-white border-4 border-surface-base overflow-hidden">
+          <div className="w-24 h-24 rounded-full bg-surface-raised flex items-center justify-center text-3xl font-bold text-white border-2 border-white/20 overflow-hidden">
             {channel.avatar_url ? (
               <img src={channel.avatar_url.startsWith('http') ? channel.avatar_url : `http://${window.location.hostname}:5000${channel.avatar_url}`} alt={channel.name} className="w-full h-full object-cover" />
             ) : (
