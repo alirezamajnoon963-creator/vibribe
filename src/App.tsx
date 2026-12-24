@@ -27,7 +27,6 @@ import { GroupChatRoom } from './pages/GroupChatRoom';
 import { Settings } from './pages/Settings';
 import { Notifications } from './pages/Notifications';
 import { Search } from './pages/Search';
-import { AIChat } from './pages/AIChat';
 import { AdminSite } from './pages/AdminSite';
 
 class ErrorBoundary extends React.Component<{children: React.ReactNode, name: string}, {error: string | null}> {
@@ -84,7 +83,6 @@ export default function App() {
           <Route path="/settings" element={<P name="Settings"><Settings /></P>} />
           <Route path="/notifications" element={<P name="Notifications"><Notifications /></P>} />
           <Route path="/search" element={<P name="Search"><Search /></P>} />
-          <Route path="/ai" element={<P name="AIChat"><AIChat /></P>} />
           <Route path="/profile" element={<P name="Profile"><Profile /></P>} />
           <Route path="/profile/:username" element={<P name="Profile"><Profile /></P>} />
         </Route>

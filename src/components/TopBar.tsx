@@ -33,7 +33,6 @@ export function TopBar() {
                 <span className="text-emerald-400 font-bold">{(user.actBalance || 0).toFixed(2)}</span>
                 <span className="text-ink-tertiary text-xs">ACT</span>
               </div>
-              <Link to="/ai" className="text-xl hover:text-brand-400 transition" title="AI Agent">🦾</Link>
               <Link to="/notifications" className="text-xl hover:text-brand-400 transition relative">
                 🔔
                 {unread > 0 && <span className="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full border-2 border-surface-base"></span>}
