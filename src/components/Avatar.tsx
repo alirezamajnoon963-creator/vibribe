@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 
-export function Avatar({ src, name, size = 'md', tier, isOnline }: { src?: string | null, name?: string | null, size?: 'sm' | 'md' | 'lg' | 'xl', tier?: string, isOnline?: boolean }) {
+export function Avatar({ src, name, size = 'md', tier, isOnline }: { src?: string | null, name?: string | null, size?: 'sm' | 'md' | 'lg' | 'xl' | 'full', tier?: string, isOnline?: boolean }) {
   const [imgError, setImgError] = useState(false);
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',

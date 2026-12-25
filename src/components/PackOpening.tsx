@@ -105,7 +105,7 @@ export function PackOpening({ cards, rewards, onClose }: { cards: any[], rewards
                     const counts: any = {};
                     cards.forEach(c => { counts[c.rarity] = (counts[c.rarity] || 0) + 1; });
                     return Object.entries(counts).map(([rarity, count]) => (
-                      <span key={rarity} className="text-white/70 capitalize">{count} {rarity}</span>
+                      <span key={rarity} className="text-white/70 capitalize">{Number(count)} {rarity}</span>
                     ));
                   })()}
                 </div>

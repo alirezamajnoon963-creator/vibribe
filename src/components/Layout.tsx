@@ -32,7 +32,6 @@ export function Layout() {
           <Link to="/" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/')}`}><span className="text-xl">🏠</span> Home</Link>
           <Link to="/explore" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/explore')}`}><span className="text-xl">🔍</span> Explore</Link>
           <Link to="/messages" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/messages')}`}><span className="text-xl">💬</span> Messages</Link>
-          <Link to="/rewards" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/rewards')}`}><span className="text-xl">🎁</span> Rewards</Link>
           <Link to="/store" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/store')}`}><span className="text-xl">🛍️</span> Store</Link>
           <Link to="/profile" className={`flex items-center gap-3 p-3 rounded-xl transition hover:bg-white/5 ${isActive('/profile')}`}><span className="text-xl">👤</span> Profile</Link>
         </div>
@@ -48,7 +47,6 @@ export function Layout() {
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-surface-card border-t border-white/5 flex justify-around items-center p-2 z-50">
         <Link to="/" className={`flex flex-col items-center gap-1 p-2 ${isActive('/')}`}><span className="text-xl">🏠</span><span className="text-[10px]">Home</span></Link>
         <Link to="/messages" className={`flex flex-col items-center gap-1 p-2 ${isActive('/messages')}`}><span className="text-xl">💬</span><span className="text-[10px]">Messages</span></Link>
-        <Link to="/rewards" className={`flex flex-col items-center gap-1 p-2 ${isActive('/rewards')}`}><span className="text-xl">🎁</span><span className="text-[10px]">Rewards</span></Link>
         <Link to="/store" className={`flex flex-col items-center gap-1 p-2 ${isActive('/store')}`}><span className="text-xl">🛍️</span><span className="text-[10px]">Store</span></Link>
         <Link to="/profile" className={`flex flex-col items-center gap-1 p-2 ${isActive('/profile')}`}><span className="text-xl">👤</span><span className="text-[10px]">Profile</span></Link>
       </div>

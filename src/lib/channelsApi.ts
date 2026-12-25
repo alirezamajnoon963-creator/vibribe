@@ -1,7 +1,7 @@
 // Channels API client - Phase 1
 const API_URL = `http://${window.location.hostname}:5000/api`;
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
   try {
     const raw = localStorage.getItem('vb_auth');
     if (!raw) return { 'Content-Type': 'application/json' };

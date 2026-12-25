@@ -10,7 +10,6 @@ import { VerifyEmail } from './pages/VerifyEmail';
 import { Profile } from './pages/Profile';
 import { Home } from './pages/Home';
 import { Explore } from './pages/Explore';
-import { Rewards } from './pages/Rewards';
 import { Store } from './pages/Store';
 import { PackStore } from './pages/PackStore';
 import { LiveHost } from './pages/LiveHost';
@@ -72,7 +71,6 @@ export default function App() {
           <Route path="/channels/discover" element={<P name="DiscoverChannels"><DiscoverChannels /></P>} />
           <Route path="/chat/:username" element={<P name="ChatRoom"><ChatRoom /></P>} />
           <Route path="/group/:groupId" element={<P name="GroupChatRoom"><GroupChatRoom /></P>} />
-          <Route path="/rewards" element={<P name="Rewards"><Rewards /></P>} />
           <Route path="/store" element={<P name="PackStore"><PackStore /></P>} />
           <Route path="/live/host" element={<P name="LiveHost"><LiveHost /></P>} />
           <Route path="/live/:id" element={<P name="LiveView"><LiveView /></P>} />

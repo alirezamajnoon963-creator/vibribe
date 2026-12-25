@@ -7,20 +7,20 @@ import { updateFont } from '../lib/api';
 import { getAvailableFonts } from '../lib/fontsList';
 
 export function Settings() {
-  const { user, logout, setFont } = useAuth();
+  const { user: currentUser, logout, setFont, setUser } = useAuth();
   const nav = useNavigate();
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
-  const [selectedFont, setSelectedFont] = useState(user?.font || 'default');
+  const [selectedFont, setSelectedFont] = useState(currentUser?.font || 'default');
   const [showFontPicker, setShowFontPicker] = useState(false);
   const [packRewards, setPackRewards] = useState<any[]>([]);
   const [showRewards, setShowRewards] = useState(false);
-  const availableFonts = getAvailableFonts(user?.tier || 'bronze');
+  const availableFonts = getAvailableFonts(currentUser?.tier || 'bronze');
 
   useEffect(() => {
-    if (user) {
+    if (currentUser) {
       getPackRewards().then(r => setPackRewards(r || []));
     }
-  }, [user]);
+  }, [currentUser]);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -46,8 +46,8 @@ export function Settings() {
       document.body.classList.add(`font-${font}`);
     }
     
-    if (user) {
-      const res = await updateFont(user.id, font);
+    if (currentUser) {
+      const res = await updateFont(currentUser.id, font);
       if (res.success) {
         setFont(font);
         toast.success(`Font set to ${font === 'default' ? 'Default' : font}`);
@@ -62,8 +62,22 @@ export function Settings() {
       toast.success('Reward used! 🎉');
       const updated = await getPackRewards();
       setPackRewards(updated || []);
-      // Refresh user (tier/act may have changed)
-      window.location.reload();
+      // Refresh user data (tier/act may have changed) without full page reload
+      try {
+        const token = JSON.parse(localStorage.getItem('vb_auth') || '{}').token || '';
+        const uRes = await fetch(`http://${window.location.hostname}:5000/api/users/${currentUser?.username}`, {
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+        });
+        const uData = await uRes.json();
+        if (uData.success && uData.user) {
+          // update auth store
+          setUser({
+            ...currentUser,
+            actBalance: Number(uData.user.act_balance) || currentUser.actBalance,
+            tier: uData.user.tier || currentUser.tier,
+          });
+        }
+      } catch {}
     } else {
       toast.error(res.message || 'Failed');
     }
@@ -83,7 +97,7 @@ export function Settings() {
         <div className="card p-4 flex items-center justify-between">
           <div>
             <p className="font-bold text-ink-primary">Account</p>
-            <p className="text-sm text-ink-secondary">@{user?.username}</p>
+            <p className="text-sm text-ink-secondary">@{currentUser?.username}</p>
           </div>
           <span className="text-2xl">👤</span>
         </div>

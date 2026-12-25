@@ -3,6 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { socket } from '../lib/socket';
 
+function getAuthHeaders(): Record<string, string> {
+  const raw = localStorage.getItem('vb_auth');
+  if (!raw) return { 'Content-Type': 'application/json' };
+  try {
+    const { token } = JSON.parse(raw);
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token || ''}` };
+  } catch { return { 'Content-Type': 'application/json' }; }
+}
+
+
 const API_URL = `http://${window.location.hostname}:5000/api`;
 
 export function LiveView() {
@@ -104,7 +114,7 @@ export function LiveView() {
     const chunk = queueRef.current.shift();
     if (!chunk) return;
     try {
-      sb.appendBuffer(chunk);
+      sb.appendBuffer(chunk as unknown as BufferSource);
     } catch (e) {
       console.error('appendBuffer error:', e);
     }

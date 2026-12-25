@@ -6,7 +6,7 @@ import { toast } from '../components/Toast';
 
 const API_URL = `http://${window.location.hostname}:5000/api`;
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
   const raw = localStorage.getItem('vb_auth');
   if (!raw) return { 'Content-Type': 'application/json' };
   const { token } = JSON.parse(raw);

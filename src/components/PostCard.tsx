@@ -1,3 +1,4 @@
+import { useFont } from '../hooks/useFont';
 export function PostCard({ post }: { post: any }) {
   const fontClass = useFont();
   return (
