@@ -1,6 +1,7 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { TopBar } from './TopBar';
+import { EventBanner } from './EventBanner';
 
 export function Layout() {
   const { user } = useAuth();
@@ -39,6 +40,7 @@ export function Layout() {
 
       {/* Main Content */}
       <div className={`min-h-screen ${isChatPage ? 'h-screen overflow-hidden' : ''}`}>
+        <EventBanner />
         <TopBar />
         <Outlet />
       </div>

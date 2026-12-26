@@ -43,6 +43,8 @@ export function AdminEvents() {
   const [freeChances, setFreeChances] = useState<number>(0);
   const [dailyCapBonus, setDailyCapBonus] = useState<boolean>(false);
   const [notifyBefore, setNotifyBefore] = useState<boolean>(true);
+  const [durationDays, setDurationDays] = useState<number>(1);
+  const [afterMessage, setAfterMessage] = useState<string>('');
 
   async function load() {
     const [tRes, eRes] = await Promise.all([
@@ -69,6 +71,8 @@ export function AdminEvents() {
     setFreeChances(0);
     setDailyCapBonus(false);
     setNotifyBefore(true);
+    setDurationDays(1);
+    setAfterMessage('');
     setShowForm(true);
   }
 
@@ -86,7 +90,7 @@ export function AdminEvents() {
       const res = await fetch(`${API}/events`, {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ title, emoji, description, start_at: startAt, end_at: endAt, effects })
+        body: JSON.stringify({ title, emoji, description, start_at: startAt, end_at: endAt, effects, duration_days: durationDays, after_message: afterMessage })
       });
       const data = await res.json();
       if (data.success) { toast.success('Event created!'); setShowForm(false); load(); }
@@ -237,6 +241,48 @@ export function AdminEvents() {
               <input type="checkbox" checked={notifyBefore} onChange={e => setNotifyBefore(e.target.checked)} />
               Notify 24h before
             </label>
+
+            {/* مدت رویداد */}
+            <div className="mb-3">
+              <label className="text-xs text-gray-400">Duration</label>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {[1, 2, 3, 4, 5, 7, 10, 14].map(d => (
+                  <button key={d} onClick={() => setDurationDays(d)}
+                    className={`px-2 py-1 rounded text-xs ${durationDays === d ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300'}`}>
+                    {d}Day
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* متن یادآوری بعد از رویداد */}
+            <div className="mb-3">
+              <label className="text-xs text-gray-400">After-event message (for banner)</label>
+              <textarea value={afterMessage} onChange={e => setAfterMessage(e.target.value)}
+                placeholder="مثلاً: کریسمس گذشت، امیدوارم اوقات خوبی داشته باشید 🎄"
+                className="w-full mt-1 px-3 py-2 rounded-lg bg-gray-800 text-white text-sm" rows={2} />
+            </div>
+
+            {/* مدت رویداد */}
+            <div className="mb-3">
+              <label className="text-xs text-gray-400">Duration</label>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {[1, 2, 3, 4, 5, 7, 10, 14].map(d => (
+                  <button key={d} onClick={() => setDurationDays(d)}
+                    className={`px-2 py-1 rounded text-xs ${durationDays === d ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300'}`}>
+                    {d}Day
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* متن یادآوری بعد از رویداد */}
+            <div className="mb-3">
+              <label className="text-xs text-gray-400">After-event message (for banner)</label>
+              <textarea value={afterMessage} onChange={e => setAfterMessage(e.target.value)}
+                placeholder="مثلاً: کریسمس گذشت، امیدوارم اوقات خوبی داشته باشید 🎄"
+                className="w-full mt-1 px-3 py-2 rounded-lg bg-gray-800 text-white text-sm" rows={2} />
+            </div>
 
             <div className="flex gap-2">
               <button onClick={() => setShowForm(false)} className="flex-1 py-2 rounded-lg bg-gray-800 text-white">Cancel</button>
