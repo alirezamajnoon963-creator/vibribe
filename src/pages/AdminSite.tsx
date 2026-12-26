@@ -6,6 +6,7 @@ import { toast } from '../components/Toast';
 import { Avatar } from '../components/Avatar';
 import { AdminCards } from '../components/AdminCards';
 import { AdminPacks } from '../components/AdminPacks';
+import { AdminEvents } from '../components/AdminEvents';
 
 export function AdminSite() {
   const { user, logout } = useAuth();
@@ -214,22 +215,7 @@ export function AdminSite() {
 
         {activeTab === 'packs' && <AdminPacks />}
 
-        {activeTab === 'calendar' && (
-          <div>
-            <h2 className="text-2xl font-bold text-white mb-6">Events Calendar</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {EVENTS_CALENDAR.map(ev => (
-                <div key={ev.id} className="bg-gray-900 p-4 rounded-xl border border-gray-800 flex justify-between items-center">
-                  <div>
-                    <p className="font-bold text-white">{ev.title}</p>
-                    <p className="text-xs text-gray-400">Month {ev.month}, Day {ev.day}</p>
-                  </div>
-                  <span className="text-xs text-yellow-500 font-bold bg-yellow-500/10 px-2 py-1 rounded">{ev.reward}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {activeTab === 'calendar' && <AdminEvents />}
 
       </main>
     </div>
