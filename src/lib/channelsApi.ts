@@ -1,5 +1,6 @@
 // Channels API client - Phase 1
-const API_URL = `http://${window.location.hostname}:5000/api`;
+const VB_API_HOST = localStorage.getItem('vb_api_host') || window.location.hostname;
+const API_URL = `http://${VB_API_HOST}:5000/api`;
 
 function getAuthHeaders(): Record<string, string> {
   try {
